@@ -1,0 +1,39 @@
+--- a/iokit/conf/files.arm64
++++ b/iokit/conf/files.arm64
+@@ -4,36 +4,21 @@
+ iokit/Kernel/IOPMrootDomain.cpp    					optional iokitcpp
+ 
+ # SMP
+-iokit/Kernel/arm/KebabSurface.cpp                              optional iokitcpp
+-iokit/Kernel/arm/KebabFramebuffer.cpp                          optional iokitcpp
+-iokit/Kernel/arm/KebabSoftwareScaler.cpp                       optional iokitcpp
+ iokit/Kernel/arm/AppleARMSMP.cpp    					optional iokitcpp
+ 
+ # NEGRONI device-tree platform (empty translation unit on other boards)
+ iokit/Kernel/arm/NegroniPlatformExpert.cpp                         optional iokitcpp
+-iokit/Kernel/arm/KebabCPU.cpp                                      optional iokitcpp
+ 
+ # KEBAB device-tree platform (empty translation unit on other boards)
+-iokit/Kernel/arm/KebabPlatformExpert.cpp	optional iokitcpp
+ 
+ # KEBAB IOKit block storage for the userdata partition (ufsmedia=1).
+ # Not linked by default: a static kernel cannot resolve IOStorageFamily's
+ # symbols (it is a prelinked kext, not part of the kernel image).  Enable this
+ # together with -DKEBAB_BLOCKSTORAGE once the driver is built as a kext or the
+ # family is built from source; see docs/BRING-UP-STATE.md section 87.
+-iokit/Kernel/arm/KebabBlockStorageDevice.cpp	optional iokitcpp
+-iokit/Kernel/arm/KebabKeyStore.cpp	optional iokitcpp
+-iokit/Kernel/arm/KebabPrelinkBindings.cpp	optional iokitcpp
+ iokit/Kernel/arm/NativeAES.cpp	optional iokitcpp
+ iokit/Kernel/arm/OriginalAESBindings.cpp	optional iokitcpp
+ 
+-iokit/Kernel/arm/KebabDriverSelfTest.cpp	optional iokitcpp
+ 
+-iokit/Kernel/arm/KebabSPMI.cpp	optional iokitcpp
+ 
+-iokit/Kernel/arm/KebabDriverDiagnostics.cpp	optional iokitcpp
+ 
+-iokit/Kernel/arm/KebabGeni.cpp	optional iokitcpp
+-iokit/Kernel/arm/KebabHIDInput.cpp	optional iokitcpp
+-iokit/Kernel/arm/KebabOriginalHIDBindings.cpp	optional iokitcpp
+-iokit/Kernel/arm/KebabVolumeLookup.cpp	optional iokitcpp

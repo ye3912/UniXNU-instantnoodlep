@@ -1,0 +1,43 @@
+--- a/bsd/kern/bsd_init.c
++++ b/bsd/kern/bsd_init.c
+@@ -490,7 +490,13 @@
+ 	platform_stall_panic_or_spin(PLATFORM_STALL_XNU_LOCATION_BSD_INIT);
+ #endif
+ 
++#if defined(KEBAB)
++/* Panic reports arrive through the panel console, so the bsd_init trace is
++ * worth its output on this port. */
++#define DEBUG_BSDINIT 1
++#else
+ #define DEBUG_BSDINIT 0
++#endif
+ 
+ #if DEBUG_BSDINIT
+ #define bsd_init_kprintf(x, ...) kprintf("bsd_init: " x, ## __VA_ARGS__)
+@@ -728,6 +734,13 @@
+ 	bsd_init_kprintf("calling aio_init\n");
+ 	aio_init();
+ 
++#if defined(KEBAB)
++	/* Register the built-in libpthread provider before the shims are used. */
++	{
++		extern void kebab_pthread_bringup(void);
++		kebab_pthread_bringup();
++	}
++#endif
+ 	pthread_init();
+ 	/* POSIX Shm and Sem */
+ 	bsd_init_kprintf("calling pshm_cache_init\n");
+@@ -870,6 +883,12 @@
+ 		if (0 == (err = vfs_mountroot())) {
+ 			break;
+ 		}
++#if defined(KEBAB)
++		/*
++		 * Retrying in a tight loop only buries the first attempt, so stop.
++		 */
++		panic("KEBAB: cannot mount root, errno = %d", err);
++#endif
+ 		rootdevice[0] = '\0';
+ #if CONFIG_NETBOOT
+ 		if (netboot) {

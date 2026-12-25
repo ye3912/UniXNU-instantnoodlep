@@ -1,0 +1,20 @@
+--- a/osfmk/arm64/machine_routines.c
++++ b/osfmk/arm64/machine_routines.c
+@@ -2257,7 +2257,7 @@
+ 	return dec;
+ }
+ 
+-#if defined(KEBAB)
++#if defined(KEBAB) || defined(IN2020_BOARD)
+ /*
+  * kebab: arm_vm_init() calls this unconditionally; Apple's definition (it
+  * enters the PPL/monitor) ships only in the closed per-SoC library. There is
+@@ -2267,7 +2267,7 @@
+ ml_enable_monitor(void)
+ {
+ }
+-#endif /* KEBAB */
++#endif /* KEBAB || IN2020_BOARD */
+ 
+ boolean_t
+ ml_get_timer_pending(void)

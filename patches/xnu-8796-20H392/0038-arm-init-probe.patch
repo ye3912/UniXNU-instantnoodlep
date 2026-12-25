@@ -1,0 +1,91 @@
+--- a/osfmk/arm/arm_init.c
++++ b/osfmk/arm/arm_init.c
+@@ -347,8 +347,27 @@
+ 	DTEntry chosen = NULL;
+ 	unsigned int dt_entry_size = 0;
+ 
++	/*
++	 * Bring-up probe before anything else: a raw write to the framebuffer
++	 * proves the ret from start.s landed in C code. No globals, no console
++	 * state, no stack beyond the prologue.
++	 */
++	/*
++	 * Three 60x24 blocks at row 2280, x = 400, 500, 600: arm_init was entered.
++	 */
++	for (unsigned int probe_blk = 0; probe_blk < 3; probe_blk++) {
++		volatile uint32_t *probe_fb = (volatile uint32_t *)(0x9c000000u +
++		    2280u * 4320u + (400u + probe_blk * 100u) * 4u);
++		for (unsigned int probe_y = 0; probe_y < 24; probe_y++) {
++			for (unsigned int probe_x = 0; probe_x < 60; probe_x++) {
++				probe_fb[probe_y * 1080u + probe_x] = 0xffffffffu;
++			}
++		}
++	}
++
+ 	kebab_early_mark(1, "arm_init entered (MMU on)");
+ 
++
+ 	arm_setup_pre_sign();
+ 
+ 	arm_slide_rebase_and_sign_image();
+@@ -364,6 +383,8 @@
+ 	BootCpuData.jop_key = ml_default_jop_pid();
+ #endif /* defined(HAS_APPLE_PAC) */
+ 
++
++
+ 	PE_init_platform(FALSE, args); /* Get platform expert set up */
+ 	kebab_early_mark(2, "PE_init_platform done");
+ 
+@@ -585,9 +606,11 @@
+ 		disableConsoleOutput = FALSE;     /* Allow printfs to happen */
+ 	}
+ 	PE_create_console();
++	kebab_early_mark(21, "PE_create_console done");
+ 
+ 	/* setup console output */
+ 	PE_init_printf(FALSE);
++	kebab_early_mark(22, "PE_init_printf done");
+ 
+ #if __arm64__
+ #if DEBUG
+@@ -598,6 +621,7 @@
+ 	cpu_machine_idle_init(TRUE);
+ 
+ 	PE_init_platform(TRUE, &BootCpuData);
++	kebab_early_mark(23, "PE_init_platform(vm) done");
+ 
+ #if __arm64__
+ 	extern bool cpu_config_correct;
+@@ -614,6 +638,7 @@
+ #endif
+ 
+ 	cpu_timebase_init(TRUE);
++	kebab_early_mark(24, "cpu_timebase_init done");
+ 
+ #if KPERF
+ 	/* kptimer_curcpu_up() must be called after cpu_timebase_init */
+@@ -622,6 +647,7 @@
+ 
+ 	PE_init_cpu();
+ 	fiq_context_init(TRUE);
++	kebab_early_mark(25, "fiq_context_init done");
+ 
+ 
+ #if HIBERNATION
+@@ -650,6 +676,7 @@
+ 
+ 	gDramBase = *dram_base;
+ 	gDramSize = *dram_size;
++	kebab_early_mark(26, "dram range from DT ok");
+ 
+ 	/*
+ 	 * Initialize the stack protector for all future calls
+@@ -663,6 +690,7 @@
+ 	 * against string vulnerabilities
+ 	 */
+ 	__stack_chk_guard &= ~(0xFFULL << 8);
++	kebab_early_mark(27, "calling machine_startup");
+ 	machine_startup(args);
+ }
+ 

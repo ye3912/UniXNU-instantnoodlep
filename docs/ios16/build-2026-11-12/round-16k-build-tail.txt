@@ -1,0 +1,30 @@
+      |                                                      ^~~~
+/home/ye3912/unixnu-out-ios16-p1/instantnoodlep/ios-16.7.16-20H392/instantnoodlep_ios16/tree/build/xnu/ios-obj/EXPORT_HDRS/bsd/skywalk/skywalk_common.h:1002:37: warning: unsafe buffer access [-Wunsafe-buffer-usage]
+ 1002 |                                 result |= (src1[i] ^ src2[i]) & byte_mask[i];
+      |                                                                 ^~~~~~~~~
+451 warnings generated.
+445 warnings generated.
+591 warnings generated.
+     LDFILELIST bsd
+make[7]: Leaving directory '/home/ye3912/unixnu-out-ios16-p1/instantnoodlep/ios-16.7.16-20H392/instantnoodlep_ios16/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837/bsd/DEVELOPMENT'
+make[6]: Leaving directory '/home/ye3912/unixnu-out-ios16-p1/instantnoodlep/ios-16.7.16-20H392/instantnoodlep_ios16/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837/bsd/DEVELOPMENT'
+make[5]: Leaving directory '/home/ye3912/unixnu-out-ios16-p1/instantnoodlep/ios-16.7.16-20H392/instantnoodlep_ios16/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837/bsd/conf'
+make[4]: Leaving directory '/home/ye3912/unixnu-out-ios16-p1/instantnoodlep/ios-16.7.16-20H392/instantnoodlep_ios16/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837/bsd/conf'
+make[3]: Leaving directory '/home/ye3912/unixnu-out-ios16-p1/instantnoodlep/ios-16.7.16-20H392/instantnoodlep_ios16/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837/bsd'
+make[3]: Entering directory '/home/ye3912/unixnu-out-ios16-p1/instantnoodlep/ios-16.7.16-20H392/instantnoodlep_ios16/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837'
+make[4]: Entering directory '/home/ye3912/unixnu-out-ios16-p1/instantnoodlep/ios-16.7.16-20H392/instantnoodlep_ios16/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837'
+             CC version.o
+clang: warning: no such include directory: '/home/ye3912/unixnu-out-ios16-p1/instantnoodlep/ios-16.7.16-20H392/instantnoodlep_ios16/tree/build/xnu/ios-obj/EXPORT_HDRS/libsa' [-Wmissing-include-dirs]
+make[4]: Leaving directory '/home/ye3912/unixnu-out-ios16-p1/instantnoodlep/ios-16.7.16-20H392/instantnoodlep_ios16/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837'
+             LD mach.development.bcm2837.unstripped
+clang: warning: argument unused during compilation: '-mllvm -disable-atexit-based-global-dtor-lowering' [-Wunused-command-line-argument]
+ld: warning: directory not found for option '-L/home/ye3912/unixnu-out-ios16-p1/instantnoodlep/ios-16.7.16-20H392/instantnoodlep_ios16/tree/.cache/fakeroot/usr/local/lib/kernel/platform'
+ld: warning: directory not found for option '-F/System/Library/Frameworks/'
+        LIBTOOL mach.development.bcm2837.a
+          STRIP mach.development.bcm2837
+[cctools-port]: generating fake signature for '/home/ye3912/unixnu-out-ios16-p1/instantnoodlep/ios-16.7.16-20H392/instantnoodlep_ios16/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837//mach.development.bcm2837'
+built kernel at /home/ye3912/unixnu-out-ios16-p1/instantnoodlep/ios-16.7.16-20H392/instantnoodlep_ios16/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837//mach.development.bcm2837
+make[3]: Leaving directory '/home/ye3912/unixnu-out-ios16-p1/instantnoodlep/ios-16.7.16-20H392/instantnoodlep_ios16/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837'
+make[2]: Leaving directory '/home/ye3912/unixnu-out-ios16-p1/instantnoodlep/ios-16.7.16-20H392/instantnoodlep_ios16/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837'
+make[1]: Leaving directory '/home/ye3912/unixnu-out-ios16-p1/instantnoodlep/ios-16.7.16-20H392/instantnoodlep_ios16/tree/.cache/xnu-work'
+make: Leaving directory '/home/ye3912/unixnu-out-ios16-p1/instantnoodlep/ios-16.7.16-20H392/instantnoodlep_ios16/tree/.cache/xnu-work'

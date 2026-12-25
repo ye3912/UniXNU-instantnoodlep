@@ -1,0 +1,14 @@
+{
+  "kernel_sha256": "9155fd3ea620aab71fa9e5db0351dea975450027a35a6bf6e6dd7617de5ad107",
+  "payload_kernel_sha256": "9155fd3ea620aab71fa9e5db0351dea975450027a35a6bf6e6dd7617de5ad107",
+  "adt_sha256": "a2125bd09fb2502da2856aebc2915f342ebf88076c5ec369a32816dea94a0e88",
+  "kernel_args": "-v serial=3 debug=0x14e",
+  "trust_cache_sha256": null,
+  "gpu_addon_sha256": null,
+  "data_ramdisk_sha256": null,
+  "skip_setup": false,
+  "panic_screen": false,
+  "payload_sha256": "2622acc3919f7119068fd2748dda6dd9bcb6ba9aebb2fb30199761ab8f13678c",
+  "payload_bytes": 92274688,
+  "hardware_tested": false
+}

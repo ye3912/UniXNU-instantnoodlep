@@ -1,0 +1,167 @@
+diff --git a/emit_prelink.py b/emit_prelink.py
+index 719b8b2..838e287 100644
+--- a/emit_prelink.py
++++ b/emit_prelink.py
+@@ -1,5 +1,10 @@
+ #!/usr/bin/env python3
+-"""Construct an experimental native prelink candidate; no runtime qualification."""
++"""Construct an experimental native prelink candidate; no runtime qualification.
++
++The metadata (__PRELINK_INFO) segment follows the native CPU page size read from the
++unique _arm_hardware_page_size symbol (4096 or 16384). Synthetic inputs without that
++symbol keep the previous 4 KiB behaviour.
++"""
+ import argparse
+ import base64
+ import copy
+@@ -32,6 +37,30 @@ def align(value):
+     return (value + 4095) & ~4095
+ 
+ 
++NATIVE_PAGE_SIZES = (4096, 16384)
++
++
++def native_page_bytes(native_data, native):
++    """Read the native CPU page size from the unique _arm_hardware_page_size symbol.
++
++    The symbol is a 32-bit constant in the native kernel. A missing symbol keeps the
++    previous 4 KiB behaviour so synthetic fixtures without it still work; the actual
++    endpoint carries it. Duplicate symbols, unbacked addresses and values other than
++    4096/16384 are rejected.
++    """
++    addresses = {address for address, names in exports(native_data, native).items()
++                 for name in names if name == '_arm_hardware_page_size'}
++    if not addresses:
++        return 4096
++    if len(addresses) != 1:
++        raise ValueError('Duplicate _arm_hardware_page_size symbol')
++    at = backed_offset(native['segments'], next(iter(addresses)), 4, len(native_data))
++    value, = struct.unpack_from('<I', native_data, at)
++    if value not in NATIVE_PAGE_SIZES:
++        raise ValueError(f'Unsupported native page size {value}')
++    return value
++
++
+ def to_xml(value):
+     if isinstance(value, dict):
+         node = ET.Element('dict')
+@@ -117,6 +146,7 @@ def instruction_inventory(original_data, parent, modules):
+ def emit(native_data, original_data, roots, slide, early_security_init=None):
+     report = plan(native_data, original_data, roots, slide)
+     native, original = macho(native_data), macho(original_data)
++    page_bytes = native_page_bytes(native_data, native)
+     marker = [address for address, names in exports(native_data, native).items()
+               if '_kalloc_sparse_prelink_index_version' in names]
+     if len(marker) != 1:
+@@ -268,8 +298,10 @@ def emit(native_data, original_data, roots, slide, early_security_init=None):
+                     '_PrelinkLinkKASLROffsets': struct.pack(f'<{len(offsets) + 1}I', len(offsets), *offsets),
+                     '_PrelinkKCID': hashlib.sha256(native_data + original_data).digest()[:16]}
+     xml = ET.tostring(to_xml(new_metadata), encoding='utf-8').replace(b' />', b'/>') + b'\0'
+-    info_va = align(max(s['va'] + s['size'] for s in native['segments'] if s['size']))
+-    append_segment('__PRELINK_INFO', info_va, xml, align(len(xml)), 3)
++    info_end = max(s['va'] + s['size'] for s in native['segments'] if s['size'])
++    info_va = (info_end + page_bytes - 1) & ~(page_bytes - 1)
++    append_segment('__PRELINK_INFO', info_va, xml,
++                   (len(xml) + page_bytes - 1) & ~(page_bytes - 1), 3)
+     # Expand the existing command in verified Mach-O header padding; mapped
+     # payload offsets and all original kernel/component instruction bytes stay put.
+     commands = []
+diff --git a/test_prelink_info_alignment.py b/test_prelink_info_alignment.py
+new file mode 100755
+index 0000000..ce6f9da
+--- /dev/null
++++ b/test_prelink_info_alignment.py
+@@ -0,0 +1,93 @@
++#!/usr/bin/env python3
++"""Metadata page-granularity behaviour of the prelink emitter."""
++import struct
++import unittest
++
++from emit_prelink import emit
++from native_prelink import macho
++from test_emit_prelink import images
++
++
++def with_page_symbol(native, value, *, address=0x100908, duplicate=False, unbacked=False):
++    """Add _arm_hardware_page_size to the synthetic native kernel's symbol table."""
++    data = bytearray(native)
++    count = struct.unpack_from('<I', data, 16)[0]
++    off = 32
++    for _ in range(count):
++        cmd, size = struct.unpack_from('<II', data, off)
++        if cmd == 2:
++            symtab_at = off
++            break
++        off += size
++    else:
++        raise AssertionError('LC_SYMTAB missing')
++    symoff, nsyms, stroff, strsize = struct.unpack_from('<IIII', data, symtab_at + 8)
++    names = bytes(data[stroff:stroff + strsize])
++    new_name = b'_arm_hardware_page_size\0'
++    strx = len(names)
++    new_names = names + new_name
++    data[0x1100:0x1100 + len(new_names)] = new_names
++    entries = nsyms
++    struct.pack_into('<IBBHQ', data, symoff + entries * 16, strx, 0x0f, 1, 0, address)
++    entries += 1
++    if duplicate:
++        struct.pack_into('<IBBHQ', data, symoff + entries * 16, strx, 0x0f, 1, 0, address + 4)
++        entries += 1
++    struct.pack_into('<IIII', data, symtab_at + 8, symoff, entries, 0x1100, len(new_names))
++    if not unbacked:
++        struct.pack_into('<I', data, address - 0x100000, value)
++    return bytes(data)
++
++
++def info_segment(output):
++    return next(s for s in macho(output)['segments'] if s['name'] == '__PRELINK_INFO')
++
++
++class MetadataAlignmentTests(unittest.TestCase):
++    def test_missing_symbol_keeps_4k_behaviour(self):
++        native, original = images()
++        output, _ = emit(native, original, ['test.component'], 0x4000)
++        info = info_segment(output)
++        self.assertEqual((info['va'], info['size']), (0x101000, 0x1000))
++
++    def test_4k_symbol_keeps_4k_behaviour(self):
++        native, original = images()
++        output, _ = emit(with_page_symbol(native, 4096), original, ['test.component'], 0x4000)
++        info = info_segment(output)
++        self.assertEqual((info['va'], info['size']), (0x101000, 0x1000))
++
++    def test_16k_symbol_pads_metadata(self):
++        native, original = images()
++        output, _ = emit(with_page_symbol(native, 16384), original, ['test.component'], 0x4000)
++        info = info_segment(output)
++        self.assertEqual(info['va'], 0x104000)
++        self.assertEqual(info['size'], 0x4000)
++        self.assertEqual(info['size'] % 16384, 0)
++        self.assertEqual(info['va'] % 16384, 0)
++        section = info['sections'][0]
++        self.assertEqual((section['va'], section['size'], section['fileoff']),
++                         (info['va'], info['size'], info['fileoff']))
++        tail_end = info['fileoff'] + info['size']
++        terminator = output.index(b'\0', info['fileoff'])
++        self.assertTrue(all(byte == 0 for byte in output[terminator + 1:tail_end]))
++
++    def test_invalid_page_value_rejected(self):
++        native, original = images()
++        with self.assertRaisesRegex(ValueError, 'Unsupported native page size 8192'):
++            emit(with_page_symbol(native, 8192), original, ['test.component'], 0x4000)
++
++    def test_duplicate_symbol_rejected(self):
++        native, original = images()
++        with self.assertRaisesRegex(ValueError, 'Duplicate _arm_hardware_page_size'):
++            emit(with_page_symbol(native, 16384, duplicate=True), original,
++                 ['test.component'], 0x4000)
++
++    def test_unbacked_symbol_rejected(self):
++        native, original = images()
++        with self.assertRaises(ValueError):
++            emit(with_page_symbol(native, 16384, address=0x101000, unbacked=True), original,
++                 ['test.component'], 0x4000)
++
++
++if __name__ == '__main__':
++    unittest.main()

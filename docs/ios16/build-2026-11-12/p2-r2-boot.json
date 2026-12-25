@@ -1,0 +1,13 @@
+{
+  "kernel_sha256": "3d4f74d5eaab9fe8758b76b26fdf8a3420ef744fea4c690fde8bbf1240840ddf",
+  "ramdisk_bytes": 92274688,
+  "header_version": 1,
+  "kernel_address": "0x8000",
+  "tags_address": "0x1e00000",
+  "image_sha256": "56f93fadd929bdfd564a75a4e221b7a980e3055cc1490e15e7053fd5ee0a5876",
+  "image_bytes": 93888512,
+  "fd_sha256": "c7c077d597bfd9a5be8ae005bd08e731f2a63ddd281683b25830e5a469b38cdd",
+  "dtb_sha256": "74b114b184d6ba4125352b173f618e7ce235b3db459c34202fdb7135a9177dcb",
+  "shim_bytes": 112,
+  "hardware_tested": false
+}

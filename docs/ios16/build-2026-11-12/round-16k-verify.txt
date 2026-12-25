@@ -1,0 +1,12 @@
+== hashes ==
+aff7f43b491f379118955b09af9192319342fd24a0a0ffb2ad4014589d99ad88  /home/ye3912/unixnu-out-ios16-p1/instantnoodlep/ios-16.7.16-20H392/instantnoodlep_ios16/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837/mach.development.bcm2837.unstripped
+9155fd3ea620aab71fa9e5db0351dea975450027a35a6bf6e6dd7617de5ad107  /home/ye3912/unixnu-out-ios16-p1/instantnoodlep/ios-16.7.16-20H392/instantnoodlep_ios16/kernel/kernel.macho
+== Mach-O assertions (raw) ==
+OK mach.development.bcm2837.unstripped: page_size=16384 symbols=49368 segments=18
+== Mach-O assertions (prelink) ==
+OK kernel.macho: page_size=16384 symbols=49368 segments=18
+== prelink report ==
+components: 12 interfaces: 7 relocations: {'kernel': 15906, 'component': 6726}
+== negative control: truncated copy must fail ==
+negative control rejected the truncated file (expected)
+ALL CHECKS PASSED

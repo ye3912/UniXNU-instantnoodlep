@@ -1,0 +1,43 @@
+# Firmware inputs: relative path under .cache/firmware | source | SHA-256 | consumer
+#
+# These stay out of Git. The build tree links .cache/firmware from this repository,
+# so every build uses the same files.
+#
+# Platform package (UEFI DXE drivers, uefiplat.cfg, RawFiles):
+#   extracted from the stock xbl partition of this device with WOA-Project/UEFIReader.
+#   xbl_a.img  sha256 555e3fea4252238cb013a16be844fbb797790a3df10ae366f9a8d2f43f918837
+#   output     instantnoodlep-uefi/BOOT.XF.3.2-00358-SM8250-1/
+#   The tree is unpacked from the 4 KiB-signed vendor image; names come from the
+#   vendor name table, which is off by one for two panel XMLs. Identify panel files by
+#   their <PanelName> and <HorizontalActive>, not by filename.
+#
+# Firmware device tree (appended to the boot image):
+#   oneplus8series-coloros16-ye3912-original-20261024145055-DTB.zip
+#   sha256 6eacadfc0853e76109b69b5eb134b61d079288423b34106c4710bf7e48b3992e
+#   dtb      base kona trees, board-id 0
+#   dtbo.img nine board overlays; entry 0 is 19811 (instantnoodlep)
+#   merged   instantnoodlep.dtb  sha256 74b114b184d6ba4125352b173f618e7ce235b3db459c34202fdb7135a9177dcb
+#
+# Root and userdata inputs are added when the OS image step runs.
+
+# Volatile factory Data seed: ye3912/apfs Actions run41785622896, original21H461 var.
+# External file ios/analysis/h3t/data-seed/data-21H461.dbr; not stored in Git.
+# encoded sha256 64b0b499b1be4e75271b5be97d2e93249ddedd18ec7fe03a2805e341062b76d1; logical bytes 268435456
+# logical sha256 d1f8b48b90134fd465abf2858ddd3933a689f0d2f89e1f9aab8f6a8c58485272; APFS volume UUID 8360D3EE-5075-4532-8DE3-138DC6044254
+# Consumer: --data-ramdisk, packed_data_ramdisk=true, typed NativeRamBlock, /private/var.
+
+# IN2020 A650 GMU firmware for alioth mode 7. Local build input, kept out of Git.
+# SM8250_A650_REFERENCE/a650_gmu.bin | OnePlus SM8250 vendor/firmware extraction in TheMuppets/proprietary_vendor_oneplus_sm8250-common at ecc6eeb7fef9baf2bf3c49059de097ba48102547 | df79fa8482fcc7587bb239b9c9e2b24bce4729893b990fe3f82b30da8175b01c | scripts/build-sm8250-a650.py
+# SM8250_A650_REFERENCE/a650_sqe.fw | OnePlus SM8250 vendor/firmware extraction in TheMuppets/proprietary_vendor_oneplus_sm8250-common at ecc6eeb7fef9baf2bf3c49059de097ba48102547 | b4c27420fd6a5c6b511b254cc0fad8cdd40eea38ceb3418f895a1084f4460487 | scripts/build-sm8250-a650.py
+# SM8250_A650_REFERENCE/a650_zap.elf | OnePlus SM8250 vendor/firmware extraction in TheMuppets/proprietary_vendor_oneplus_sm8250-common at ecc6eeb7fef9baf2bf3c49059de097ba48102547 | 2b0e2832c95b0fa911a121d79df5c907c231e40de27c1954a1ba74f9ec771637 | scripts/build-sm8250-a650.py
+
+# ---- r400 iOS 16.7.16 (20H392) Runtime Inputs (kept out of Git) ----
+# .cache/ipsw/20H392/087-86715-047.dmg             | Apple iOS 16.7.16 (20H392) App Cryptex DMG | 391f2df322c3172b021b2874f6da5c3e78b70b3df8f502e1a4af2b1d715c4608 | tools/entry-probe/in2020_final_r400.py
+# .cache/ipsw/20H392/087-86715-047.dmg.trustcache  | Apple iOS 16.7.16 (20H392) App TrustCache  | 4e5fc21a171e7fc0e05698c83b9c080307e7cf57a3e88b09cfe0b4e135674067 | tools/entry-probe/in2020_final_r400.py
+# .cache/firmware/data-seed/data-20H392.dbr        | Built via .github/workflows/data-seed/metal-data-seed-20h392-r310.yml | ae617ce3d9ec7921cef868e7a72b8f744264eeecc6e328dbc6433b36e1e5d2eb | tools/entry-probe/build_r310_data.py
+# .cache/firmware/data-seed/gpuaddon-ios16.bin     | Built via .github/workflows/data-seed/metal-data-seed-20h392-r310.yml | 3c1bdde5930674d417327a1a408ef8dabb3a2e6526cf441a394438b0ac1bfd78 | tools/entry-probe/build_r310_data.py
+# .cache/firmware/audio-hal/ShengAudio.driver/     | Built from hal/ on macOS SDK (ShengAudioPlugIn.c) | (see hal/Info.plist) | tools/entry-probe/in2020_final_r400.py
+# .cache/firmware/bt-userspace/                    | QCA6390 BlueTool, QcaBTType0.dylib, and local bluetoothd patch generated from your own 20H392 rootfs | - | tools/entry-probe/in2020_final_r400.py
+# .cache/firmware/commcenter-compat/               | Local CommCenter compatibility patch generated from your own 20H392 rootfs (SDX55M carrier activation) | - | tools/entry-probe/in2020_final_r400.py
+# QCA6390 Wi-Fi/BT firmware (amss20.bin, m3.bin, board-2.bin, htpbtfw20.tlv, htnv20.bin) | Extracted from device vendor/modem partition | - | IN2020WifiPlatform.cpp / IN2020BluetoothProbe.cpp
+# SDX55M 5G modem firmware (Mav17) | Extracted from device modem partition / stock firmware | - | IN2020BasebandMhi.cpp / QcomBaseband

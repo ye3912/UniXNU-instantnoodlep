@@ -1,0 +1,38 @@
+# OnePlus 8 Pro (IN2020 / instantnoodlep), SM8250, iOS 16.7.16 (20H392) minimal kernel.
+#
+# P1 scope only: a DT-platform kernel that compiles from the donor-derived Darwin-22
+# series. Storage, display, AES, GPU, USB logging and the RamBlock Data path are P2-P6
+# work; enabling any of them here would tie a bring-up failure to unfinished drivers.
+# This file is applied after the arch/soc/os fragments and therefore wins over them.
+
+CONFIG_XNU_BUILD_ARCHIVES=y
+
+CONFIG_XNU_SOURCE_CORECRYPTO14=y
+CONFIG_XNU_SOURCE_PTHREAD=y
+
+CONFIG_XNU_ARM_DT_PLATFORM=y
+CONFIG_XNU_ARMCPU=y
+CONFIG_XNU_NATIVE_ARCH_TIMER=y
+CONFIG_XNU_NATIVE_PAN=y
+
+CONFIG_XNU_CRYPTO_BOOTSTRAP="prelinked"
+
+CONFIG_XNU_NATIVE_UFS=n
+CONFIG_XNU_NATIVE_AES=n
+CONFIG_XNU_NATIVE_RAM_BLOCK=n
+CONFIG_XNU_NATIVE_LEGACY_DISPLAY=n
+CONFIG_XNU_NATIVE_MOBILE_DISPLAY=n
+CONFIG_XNU_ARMVIRT_PLATFORM=n
+CONFIG_XNU_SHENG_PMGR=n
+CONFIG_XNU_BOOT_PROGRESS=n
+
+# Upstream clang 24 promotes this constraint violation to an error; the 8796 sources
+# (bsd/nfs/nfs_serv.c among others) assign uint64_t* arrays to char* on purpose.
+# Native 4 KiB early kernel: the 16 KiB page flag is intentionally absent; the 9006-9008
+# series restores the 4 KiB bootstrap capacity, user ABI and timer guard.
+# XNU_EXTRA_CFLAGS replaces the script defaults, so they are repeated here; the last
+# flag is the upstream-clang 24 adaptation added in this round.
+CONFIG_XNU_EXTRA_CFLAGS="-Wno-reserved-identifier -Wno-pre-c11-compat -Wno-missing-designated-field-initializers -Wno-suggest-override -Wno-unnecessary-virtual-specifier -Wno-suggest-destructor-override -Wno-ms-bitfield-padding -Wno-incompatible-pointer-types -DIN2020_BOARD=1"
+
+# libpthread generation matching xnu-8796 (see feeds.toml).
+CONFIG_XNU_LIBPTHREAD_REVISION="d8c4e3c212553d3e0f5d76bb7d45a8acd61302dc"

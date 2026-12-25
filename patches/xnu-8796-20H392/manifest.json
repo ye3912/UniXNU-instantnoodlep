@@ -1,0 +1,2537 @@
+{
+  "source": "GF UniXNU-kebab device repository, patches/xnu-8796-kebab",
+  "source_commit": "d5c9c62db752f225a288b88959d3754edc94138a",
+  "license": "BSD-2-Clause-Patent",
+  "apply_order": "numeric filename order; 0173- before 0173-z-",
+  "conversion": "CRLF converted to LF so git apply matches the LF work tree; source CRLF digests kept in this manifest",
+  "count": 409,
+  "patches": [
+    {
+      "file": "0000-kebab-machine-config.patch",
+      "bytes": 12997,
+      "sha256": "27c3ed18dbb986c002f6b58ca8a59b890e597716e54be21ee575e2729d8ecfa8",
+      "source_sha256_crlf": "a1c2ff9813f262de81a2a5c32017200c81aa7c4890f0cc782676499d9a0b8049"
+    },
+    {
+      "file": "0001-kernel-sdk-root.patch",
+      "bytes": 1258,
+      "sha256": "2bcf10f4bf171afbc358cb64e9bc742563dd21f5eadf0e7a17936e87fa8ba43d",
+      "source_sha256_crlf": "e83eb799968a07fc169f372305689b44f7cdcaf10e774f04cc3796862dffe35a"
+    },
+    {
+      "file": "0002-local-availability.patch",
+      "bytes": 503,
+      "sha256": "a051857d524f8836068fd2f1182ebe9e9d9ccf28b9560fb27ad634b0cb93270e",
+      "source_sha256_crlf": "7552b5bdba687c27968c60192ad4c70b2a4cee8003f24ca02fc80249f8a1c0b7"
+    },
+    {
+      "file": "0003-cxx-flag-dependencies.patch",
+      "bytes": 4316,
+      "sha256": "a435e8797ed24a8338db53d0eaac49c163f90170c1fb7946d0c5cdee9d7d4b52",
+      "source_sha256_crlf": "010ee75e015c6a8aad7024312b15e23c6f8f72772bc63b8c2975fda21fbc6f53"
+    },
+    {
+      "file": "0006-source-pthread-bootstrap.patch",
+      "bytes": 948,
+      "sha256": "1bbf00cc2b4e8f227dddf2807818d10e07325beea8e6c2c0b12106228d31d643",
+      "source_sha256_crlf": "7ce7dac440f59dedb32195ba4bd9ec2d460b40d81e63bec2f52e1d25da707a2b"
+    },
+    {
+      "file": "0007-source-corecrypto14-bootstrap.patch",
+      "bytes": 1408,
+      "sha256": "041f0d0627e83f5c276cfa87130cec04907cdd02682428d069af2a9af2a16ebd",
+      "source_sha256_crlf": "78f1f67688714d267c119857a004ec18ae598e142ffc4c5f9c6ddbf63e03132b"
+    },
+    {
+      "file": "0008-architectural-timer-entry.patch",
+      "bytes": 395,
+      "sha256": "809b0c951545d889a2a37c730189283e7e890340894bab6d937c914dbd20b8e5",
+      "source_sha256_crlf": "71434a321c13785ec3f357e1e29f0f28db33bda80638f172836ac3073c159072"
+    },
+    {
+      "file": "0009-non-apple-iommu-bootstrap.patch",
+      "bytes": 2647,
+      "sha256": "a53aaf1073976aed1561cb609763c7a4214e245a50fb534cc77b643808df9e70",
+      "source_sha256_crlf": "6328a146963e3a9bb36177dcfd7e4eebaf0d5fc299e81549af2b28cbdb2429a7"
+    },
+    {
+      "file": "0011-new-clang-auto-var-init.patch",
+      "bytes": 426,
+      "sha256": "c057dea49d5bcccbc7d317d60f91cc8062689fd26d3d739f709e279bddb56a1c",
+      "source_sha256_crlf": "c5d413a565650740c2f4e689de8a6036d7b0a294b1650411d37c0ca2fa3c53d4"
+    },
+    {
+      "file": "0012-uio-stackbuf-backport.patch",
+      "bytes": 13496,
+      "sha256": "19f7571eb90608ef66f1d8cf9dee5333d4fbbccbfeee9ea244b90cb4a4240727",
+      "source_sha256_crlf": "e5bf247ec736ddde76f2306760d2ae54522f61d7aeb0a301396744bd7172b542"
+    },
+    {
+      "file": "0013-non-pac-build-fixes.patch",
+      "bytes": 381,
+      "sha256": "b84deb9b9e5b8426aca7b713c3c5b5829e4e22354dd86d64329f14b15704d58c",
+      "source_sha256_crlf": "e7cd7efd01174883bceafab62391fa1f850ad373583057b465ad7a271e586df1"
+    },
+    {
+      "file": "0014-open-source-asm-pmap.patch",
+      "bytes": 7672,
+      "sha256": "7b65548d8dbbb4837a80b3a70cd5761a77b6af0c0af37ee5ab09330f11a30445",
+      "source_sha256_crlf": "1f1d7d4da7afe93657640c3472928472318c81f5409461f855aca00f18093070"
+    },
+    {
+      "file": "0015-drop-apple-soc-exports.patch",
+      "bytes": 2831,
+      "sha256": "856fd27de6706c62e510e7587916bf35cf8ec7e521c5b782c962ac3f22cfc53b",
+      "source_sha256_crlf": "62c3d365e03419848435981140843099130a22bead5fe28da800c4668443c451"
+    },
+    {
+      "file": "0016-kmem-rng.patch",
+      "bytes": 2897,
+      "sha256": "89ed023cb179177a557a88a15953734b5203665a7b65e278a255578f4d07123f",
+      "source_sha256_crlf": "61f321e661d0f05f138507fc203fcd5c55a5eb7233f5cfaf7fdd49f052ba6d24"
+    },
+    {
+      "file": "0017-kernel-hmac-prng.patch",
+      "bytes": 9526,
+      "sha256": "3280e59e95f6a47e9da20b1c0aef468f19f5b24d4fb6444b31bdca03297fc8f5",
+      "source_sha256_crlf": "efc55dec7811e1ee5dc2b5605bfbe8279c4eae54dee598878bae274d62f77389"
+    },
+    {
+      "file": "0018-trust-cache-runtime.patch",
+      "bytes": 2459,
+      "sha256": "36acca72b3833f54c7464e4e27917dd4ee975ec285ff5fe3b772501c111a905d",
+      "source_sha256_crlf": "fd7bbfeb0842e32b9830484ea932c8a3797cc27e7a902c9caf3fb89f2da192ce"
+    },
+    {
+      "file": "0019-device-tree-platform-expert.patch",
+      "bytes": 3639,
+      "sha256": "38edc3cb8f189e4d939b926c4bf26d11bd7985550efb4910f8d6dd6a4afdcf75",
+      "source_sha256_crlf": "f94bfdcc478907f38c1967dcb7477cee4cf53f04627ff880be97334936cc562e"
+    },
+    {
+      "file": "0021-pid-hibernate.patch",
+      "bytes": 1390,
+      "sha256": "5a6af9085b95678c22f8bbfa795e79ab000716a7f09254b98ab93965c4aa2920",
+      "source_sha256_crlf": "b6bc9a01d5a7648dcfe1466a3a63d50d4bf71a96c4ef7639cc8a14132848337d"
+    },
+    {
+      "file": "0022-json-compile-records.patch",
+      "bytes": 1625,
+      "sha256": "d91acf1e2c10ff22373d1d54ff60a59e287706b40ce539bcff5801abc25204ce",
+      "source_sha256_crlf": "84de1fbc9b5bffb6a00ec0025986de708421d729219c0f63394d2ff6cf682096"
+    },
+    {
+      "file": "0023-non-pac-arm64-arch.patch",
+      "bytes": 638,
+      "sha256": "1c9893bfa31969e91b564bd31161540e701aecf93a711c7f56b52a2669206573",
+      "source_sha256_crlf": "1862be963e7d05bfe9679f504d43cb1a447f202fbde916cc055649998635fbd6"
+    },
+    {
+      "file": "0024-kpc-stubs.patch",
+      "bytes": 3699,
+      "sha256": "67d44a036aac530ff01bcca9aefaa26c83254562b3f07754dbb744505d482f7b",
+      "source_sha256_crlf": "01656d55be7ca4e065d0ffb5192a6c3a024969c2b5ce09fec4bf84fb3a899d86"
+    },
+    {
+      "file": "0025-master-enable-kpc.patch",
+      "bytes": 903,
+      "sha256": "a2738ebf5b0ad88ced3a09db8657484ca0304ccc5d3874722ddbe7cb10ea197c",
+      "source_sha256_crlf": "dba803983485f562dc417b3d457dd7f29a314145edfefa407088ffef0f667f38"
+    },
+    {
+      "file": "0026-stub-apple-internal-headers.patch",
+      "bytes": 1727,
+      "sha256": "183b452bbed14e28d850c929c14516dd536a368e70b23586f5e20878ba498982",
+      "source_sha256_crlf": "0d02378867c82228fd409330a12fb9f35cab65b2d1b124d09d14c52ef4322f12"
+    },
+    {
+      "file": "0027-closed-lib-gaps.patch",
+      "bytes": 2858,
+      "sha256": "437ce8f53c9f920cf91546cd9d13bb32fd784747a309a14caa547fddd4f53cd8",
+      "source_sha256_crlf": "7d611eacb91b81783f79bf934f6d6a7a25ec8b7e7ec9d3972953843ea53ed5db"
+    },
+    {
+      "file": "0028-kebab-board-header.patch",
+      "bytes": 3705,
+      "sha256": "b309ef2fbc01a1fbfcc3261d1f334fef687d52d5b7c78fa60e3d706eb8cb2dda",
+      "source_sha256_crlf": "1dc9bb2f1e06629af08cf3f577b95042106b0b9ed4aa53367321716671e9d200"
+    },
+    {
+      "file": "0029-pmap-phys-truncation.patch",
+      "bytes": 365,
+      "sha256": "cd7d6db3a9f8c94ba24e601f11d0a8fa784cf92ca1efd68e0c0f1930920d4792",
+      "source_sha256_crlf": "7a49d77f74dfe8bc1d1e132169a6184991cf75705e8e2a35cdbc04eff6d90782"
+    },
+    {
+      "file": "0030-kpc-supported-false.patch",
+      "bytes": 209,
+      "sha256": "41be174aa8df4ef9c3a88187c110dd007e4731ab75fd10792d2c94fb194fe411",
+      "source_sha256_crlf": "ccda7e6a3b2ba0f817d13124c054125a703f9bc6a74b570bb06eb6e287cec250"
+    },
+    {
+      "file": "0031-gic-vtimer-kebab.patch",
+      "bytes": 13509,
+      "sha256": "c0453eb50e359352232d016097fa6c3df25f579eb86e465baee73f011e8ff319",
+      "source_sha256_crlf": "85715b3b06f52e16f372021c2c9c49f965822ef2b49954ebfa4bca2d37003c68"
+    },
+    {
+      "file": "0032-psci-smp-kebab.patch",
+      "bytes": 20516,
+      "sha256": "ea30f6243bf61f7e1a974df8a3ecdb1a047f61202337be47121f4137f80d7eb0",
+      "source_sha256_crlf": "db4b340a4b5e4dd8a1b30e82af7a18d64c8a71bf7510a80fc7eb8581a48aa594"
+    },
+    {
+      "file": "0033-sgi-classify-gic-diagnostic.patch",
+      "bytes": 1024,
+      "sha256": "7dfa0c3c47df386f936176e04ae11bd7cb9a37a2d6fc74b404e4a1907fee28d0",
+      "source_sha256_crlf": "d77eb48551ccd2baaa5cbf23b21d52bb2764e59164e41592b9c7b6836fb50cd1"
+    },
+    {
+      "file": "0034-early-framebuffer-console.patch",
+      "bytes": 17251,
+      "sha256": "63945255d95b536f4630987ab89bc96a493be313f4f2f2a18c32f3d7e9ebc717",
+      "source_sha256_crlf": "bda8cab024225e343560e034db036e65b4ab91848361dd101c02c8f65a6e7752"
+    },
+    {
+      "file": "0035-early-console-fb-address.patch",
+      "bytes": 814,
+      "sha256": "fa01a3714aa8f96d6bf23bfed025570f79342de18d78f719f672c074fa23c258",
+      "source_sha256_crlf": "2374a056bb1de5b596a2b7efeb4e6e4cb63c05ad7763b0aea02b2ad373196c5a"
+    },
+    {
+      "file": "0036-fb-address-everywhere.patch",
+      "bytes": 1295,
+      "sha256": "167550407598de2fa995c9e01172a2d2ff7bde4d8d6b458b2502c90a41688700",
+      "source_sha256_crlf": "82e4e9375abbd5eae86e3547538d88b27a63fbbfff19b4d9fb6c659cdb2a0e04"
+    },
+    {
+      "file": "0037-stage-markers.patch",
+      "bytes": 1136,
+      "sha256": "de187e043b19ba508857c31695e2e4fce894d8bea8123c7d3ab41f5c427596a4",
+      "source_sha256_crlf": "e2a0729e6b88d0e22f104dfbc649318edbb434b2d93f622dc9549fc167496639"
+    },
+    {
+      "file": "0038-arm-init-probe.patch",
+      "bytes": 2340,
+      "sha256": "29ed422d7336ff42472ea49ee77d46a4f989a456d75a69197d0b2e9b50c3e687",
+      "source_sha256_crlf": "32e9e92a8cc633efcc3e4ccfc5380c60aa51844d9ea511a772e8501ded5d793e"
+    },
+    {
+      "file": "0039-early-hex.patch",
+      "bytes": 3408,
+      "sha256": "9e1a5ba64395d3b9d920c7b83c0da070faa3ba2e52dcaa1d6806f6b7a86f69c3",
+      "source_sha256_crlf": "9c651f74ed2df1a6dffab61234c64eae6065914cce0a732ebfeda58886adfc32"
+    },
+    {
+      "file": "0040-early-hex-header.patch",
+      "bytes": 369,
+      "sha256": "1d805ae1caaa1f46fdd354cc50f3b0ebb2a54ecc8f088c9805b1491338eda063",
+      "source_sha256_crlf": "bffb40c12f0e6cd5d42812496b10af38feb40c135fc36673b84368040dc49f97"
+    },
+    {
+      "file": "0041-link-address-block-aligned.patch",
+      "bytes": 677,
+      "sha256": "11481d227fff89f1bb3a18ec33639ee0873e81358c3a0bae51588e00619d370f",
+      "source_sha256_crlf": "6b7a3f6901ce4292a77d3495c9f878e8a070a2ab34f6953724b7e262d2859677"
+    },
+    {
+      "file": "0042-kprintf-to-framebuffer.patch",
+      "bytes": 746,
+      "sha256": "df767636966a19d431cb21d110691102274ddd6b3ba5e379792d87c11c9d384d",
+      "source_sha256_crlf": "b9e5186e70bd472e55efbbf12cf79b1852c1008856165bfeb4b4b1cfd153d6dd"
+    },
+    {
+      "file": "0043-bootstrap-breadcrumbs.patch",
+      "bytes": 1121,
+      "sha256": "a568dc7cbeb2324017b0d5d27aea1f405a33ad9429c07376dd7b46a52058cfda",
+      "source_sha256_crlf": "714641bffcbf4faffc25159a28216ecd17f06e7915ad674297d15b631756ecd3"
+    },
+    {
+      "file": "0044-cswitch-breadcrumbs.patch",
+      "bytes": 1783,
+      "sha256": "d604809a1e9c97c0aee0482a8f1a26449eb476f386b0ff2be93de4ee95d8b7b9",
+      "source_sha256_crlf": "1289dc8fcc391b8b8b4d4ac05d080fe6044aca6aee3e7f6a90939ee2c912db89"
+    },
+    {
+      "file": "0046-no-armv84.patch",
+      "bytes": 631,
+      "sha256": "62571aaa47e3e937ae90d704949c71cd6a8de08552b6b3d3bcc02ab347aacc57",
+      "source_sha256_crlf": "5a841fc77322e1d92b3508db0a02b910e6740173ab7c312a7bf69aa2df9a322b"
+    },
+    {
+      "file": "0048-quiet-startup-trace.patch",
+      "bytes": 638,
+      "sha256": "c374f80b1edd50931f35c83213673866fe66c44f2d63393b6f426d28cd6b61ec",
+      "source_sha256_crlf": "b00972a88c63bbb44698f7d8d09594754656db10dc2c87f4a49abf9762f9efd7"
+    },
+    {
+      "file": "0050-kebab-bearssl-sha1.patch",
+      "bytes": 22597,
+      "sha256": "3cff3e235c9cb0d431c4a63f04bd576a3330bc84794322d3c6cb2f82b6640bdb",
+      "source_sha256_crlf": "cde3eee0b3d896d5fdd23afe2d4adaf3f63de33ad6c66dbd9ec0c196142c8ccf"
+    },
+    {
+      "file": "0051-kebab-builtin-sha256.patch",
+      "bytes": 1265,
+      "sha256": "4ceec8c593de92014751e595e34e14576863bd5d29b1a429f3b0ed90ed2c6f64",
+      "source_sha256_crlf": "fd1714c802a165ee26ab428609141e25cdf8433c63e00a33bbf0479f45f6c68f"
+    },
+    {
+      "file": "0052-kebab-bearssl-md5.patch",
+      "bytes": 14421,
+      "sha256": "cf0ac74094881e290a7f9ac530ff0e01fed7df796ae1f8c81b1d4fa6fdaccb85",
+      "source_sha256_crlf": "e4d09c7045dfa67b044f844f0d723ceeee1460c792ef4edccc2b06ca9b501c46"
+    },
+    {
+      "file": "0053-kebab-bearssl-sha512.patch",
+      "bytes": 17177,
+      "sha256": "fd6949885d43d5fca6747926ac41179ac7074f2bd892a4f77508dc2358ab0adc",
+      "source_sha256_crlf": "8be57d69cd43a3bbc92321ad6ff59fd02008d55809f9fed7819b18a5de6a60c3"
+    },
+    {
+      "file": "0055-kebab-bearssl-aes-cbc.patch",
+      "bytes": 35619,
+      "sha256": "8f39511cea4bacf9ea9a632d3c0586ced72b146096f6e95d1247f0845b5de4e3",
+      "source_sha256_crlf": "5226a83837b3e46c3e69cceb4e113c06f003dd3c624ba140f26f67a2f7a6c2cd"
+    },
+    {
+      "file": "0056-kebab-kmem-rng.patch",
+      "bytes": 1159,
+      "sha256": "5c255ca65175655404919043bd27d79956bd91dd906b10e70f3c043b61b12aa2",
+      "source_sha256_crlf": "3d20d7a6e88269d41698c28b103a8db49ae4478c44e42c7f25f28c6b8e3cdedf"
+    },
+    {
+      "file": "0057-kebab-prng-entropy.patch",
+      "bytes": 1496,
+      "sha256": "0e264eeb09f44f71c19ef9ca7a577534f1bb5f1432737398ba0699d01dcdd612",
+      "source_sha256_crlf": "13ac08c4fa26484e92c5a0b86c653ddc4e5489c545cedb6f1aaabcade6f920e5"
+    },
+    {
+      "file": "0058-kebab-prng-drbg.patch",
+      "bytes": 668,
+      "sha256": "df04250bf9a150d1bdb7a6165c3ed2dc6758f2a47db9ae169dc5060f6b6e53d8",
+      "source_sha256_crlf": "c0e91dd42f7e5af8652c2ebaab1ba907d9454371fa2afb2a339097e1747d39be"
+    },
+    {
+      "file": "0059-kebab-trustcache.patch",
+      "bytes": 1371,
+      "sha256": "0bac344bcc00714028257276fc1ca27349eb68e959970986cc3331c354eee9e2",
+      "source_sha256_crlf": "5ee534b64d7af82eef095db15202063afb3481db9813777bb1d352922bf707d0"
+    },
+    {
+      "file": "0060-kebab-platform-expert.patch",
+      "bytes": 3855,
+      "sha256": "aa7df302f7c06c8ff55b35bc61500463a2151cbac089d1daea4a9d8e6e66200e",
+      "source_sha256_crlf": "abddec3bdc7a351c4c1cca78a20ffa5b3dcc82fec1c9c014ad2302050cde3878"
+    },
+    {
+      "file": "0061-bsd-init-trace.patch",
+      "bytes": 1111,
+      "sha256": "2079635e5a10183cc613748b1a942ffe91add45dca1c38d30a5ad85878566c17",
+      "source_sha256_crlf": "143304bde3953bda3d929b8e70074deba18a32edef9e73c5c29bf23635969743"
+    },
+    {
+      "file": "0062-kebab-max-cpus.patch",
+      "bytes": 521,
+      "sha256": "a4c9f21e6527e1bc4fd6da2628a7a5f47bc96c4c692a2304fe8571ad7756a701",
+      "source_sha256_crlf": "fe2b8076b26a04ba0fe02fe55187d03f974250a0c85634bed906717ab35c2a3f"
+    },
+    {
+      "file": "0070-kebab-ufs-driver.patch",
+      "bytes": 28454,
+      "sha256": "424b85d7f7be1d4c562d4cf0343b5247f0391b3ad28ce48a8cb297aaecf0188d",
+      "source_sha256_crlf": "e9199ebf48b3ce23b7ba44f16d470b0de8e45dd1b19063f101cc4950c3762f98"
+    },
+    {
+      "file": "0071-kebab-ufs-build.patch",
+      "bytes": 327,
+      "sha256": "4370b2362512689492a489f3f6a0b400c82d8898e54dbaa017ebb66af06d5029",
+      "source_sha256_crlf": "5c2538e6590064b59c0c9cd587bd2d369fed478f100c6e1bc8f37c3479b3f251"
+    },
+    {
+      "file": "0072-kebab-ufs-rootdev.patch",
+      "bytes": 987,
+      "sha256": "6c309b79bfcd438d033ff8ff25027e5c6736835f2d9233ad1fc01adf8e83ebd4",
+      "source_sha256_crlf": "3027d08c94c6282144b7a4b20460853fec5e7995f3dcdee02456eeef7f4dea6b"
+    },
+    {
+      "file": "0073-kebab-builtin-pthread.patch",
+      "bytes": 194029,
+      "sha256": "66c408b8b25ceae6d0b083e62b7adf9e97532a09b2079b4795e3d025cb8c336d",
+      "source_sha256_crlf": "7adfd9e3344aba0a861ed47ecd9b6ab4b16465c488179cb3f7a1a5c59f3a1297"
+    },
+    {
+      "file": "0074-kebab-root-media.patch",
+      "bytes": 620,
+      "sha256": "dd88048cb3b8c1af05451fd0da836ba5a51e80faf2d4ca22b04b76206982f74b",
+      "source_sha256_crlf": "482a8e0fbda87c16315c9750bcecc349531453a48d4f66993172ae2ed3cdce88"
+    },
+    {
+      "file": "0080-kebab-hfs-sources.patch",
+      "bytes": 2719715,
+      "sha256": "88e7c03a5e21114b7cf4e60e9245ecf6faba6e39034440cd47fea08ace5aa2b8",
+      "source_sha256_crlf": "1c9cb8ba90bee38f753e268c3ebd6a7692f9d9a39072c5ccda725828420230d2"
+    },
+    {
+      "file": "0081-kebab-hfs-build.patch",
+      "bytes": 9036,
+      "sha256": "497dfcc37dae7e5cec805d3920bf8128589787bec7ae1ef169c8cb8f1c1e1180",
+      "source_sha256_crlf": "e246304931e9bab237b582922550bb8ece1999860021d5dbc58a5ec595630117"
+    },
+    {
+      "file": "0082-kebab-hfs-register.patch",
+      "bytes": 611,
+      "sha256": "1a852d0536bbcf84a5090e6901d2e5b7de4065cd8249dd803c6ed3b728cbee2b",
+      "source_sha256_crlf": "a3d5eb88de59a33e6773e34803488cf10b59ff8cd3ff9e3fef854d4022512332"
+    },
+    {
+      "file": "0083-kebab-mockfs-macho.patch",
+      "bytes": 1775,
+      "sha256": "f3967b3394daf8be8096ea0e1837cca879d4ea1cb200798d638ef0ebe6c52506",
+      "source_sha256_crlf": "f17e8a36490f814394c415b79fd0ab85fefd4dfb57b357c212b4748101a4817b"
+    },
+    {
+      "file": "0084-kebab-mountroot-trace.patch",
+      "bytes": 1806,
+      "sha256": "02f81931b69f0441d27296dc21f1299278bb902422c4c84c245c4c6f703ee0a9",
+      "source_sha256_crlf": "34ba1e2b6a34a2efe9618b56c94fb4522afdb562dbb8e26f790caa1cb68ab62e"
+    },
+    {
+      "file": "0085-kebab-unsealed-root.patch",
+      "bytes": 677,
+      "sha256": "c2cf949047aaee9c0d8eb153c8dd926d599cecdbecf5b0a59d0c10a650bbdf83",
+      "source_sha256_crlf": "5ffd53156ca06ce6ffbee0174ef1fc215df91a42de9c9b3f2bd3ea07e05e05bf"
+    },
+    {
+      "file": "0086-kebab-read-write-root.patch",
+      "bytes": 2421,
+      "sha256": "87f444116bb8749236c6e06f4f86156c593a902198b55e764ca67d5dd37430ef",
+      "source_sha256_crlf": "d8c1f43bca0a30520d7298ebf804f9f2c4fa7dff0158153a7fe562d2262c825f"
+    },
+    {
+      "file": "0087-kebab-exec-trace.patch",
+      "bytes": 6284,
+      "sha256": "4cae3bc78af257d826850266b55a4fa044b9d921c0a1ff416076f7e1d34b62e8",
+      "source_sha256_crlf": "9c915766c55fe251fc7933a53ece131439de93fc47f2bee251ebdad4515d4959"
+    },
+    {
+      "file": "0088-kebab-builtin-amfi.patch",
+      "bytes": 6069,
+      "sha256": "cf3b4221ef6ea563791aa2bcbdc4e31baab17035a8d9b905564dbea3e61586fa",
+      "source_sha256_crlf": "b1b137ffbfc25e144a551f95485cb8eb09eb8e451f17521cc56dfd09731c6a4d"
+    },
+    {
+      "file": "0089-kebab-no-progress-art.patch",
+      "bytes": 497,
+      "sha256": "cf19f8d3a63ac67d681c1d4069ba275141cb47d003126d8bfc6e3d225e64482a",
+      "source_sha256_crlf": "79de94688fb60728344464fa226e442de79bdc8a41fae07dbff336b8c668ec6f"
+    },
+    {
+      "file": "0090-kebab-enable-pan.patch",
+      "bytes": 1270,
+      "sha256": "77cc35be1871f0a6fcbd92362000e92200d55362b61ff755a9695bbf0b4836b7",
+      "source_sha256_crlf": "150f6dff5499b24c0785360f06bd31c4b69bd256404bcfe081695e6a87f323fa"
+    },
+    {
+      "file": "0091-kebab-usb-cdc-acm.patch",
+      "bytes": 61816,
+      "sha256": "c524f30d0c190e4a055ee87e2e92303aa84c8b564d7d934d32a71adb1d7e36c7",
+      "source_sha256_crlf": "17036fd61d5ab7f8b0d1dd716538adb03825aef4814dba2e4bcbd9f4adb30eb8"
+    },
+    {
+      "file": "0092-kebab-usb-console.patch",
+      "bytes": 1293,
+      "sha256": "701d5d7acf0f999d064356091f11205b21f8b8699214e5206eda229d3f6180c6",
+      "source_sha256_crlf": "6c498c09fd74fbcfb9cc48e75913e57831c3db3118d9d33c4284b9024a82b0d6"
+    },
+    {
+      "file": "0093-kebab-display.patch",
+      "bytes": 81484,
+      "sha256": "1161c9174561726bb869f249b0424c5d082921a59fc5f1978a8cd7dfa3a17f9d",
+      "source_sha256_crlf": "9b969bcbaf8394da30964288cb78f01d659dc437c38485c074c403ab1481bd89"
+    },
+    {
+      "file": "0094-kebab-console-mute.patch",
+      "bytes": 2348,
+      "sha256": "24894c26055c6fd7d265418481e6b93640e28a122f6979ed660269c97b86df15",
+      "source_sha256_crlf": "3d8857e612cecb08ad1fe0b7cc86c8c9f4bda19dda0944e24841cb816b19c389"
+    },
+    {
+      "file": "0096-kebab-panic-usb-alive.patch",
+      "bytes": 2352,
+      "sha256": "f15cde6a6aa8169fe3b048e4b0c749426ab9b729d9598e4fd7dbcc7fd717c18b",
+      "source_sha256_crlf": "5d82d78c479c591c1d66d709364eda80752644db0e06ed37e61c5d1c55bea4ca"
+    },
+    {
+      "file": "0097-kebab-panic-stop.patch",
+      "bytes": 1843,
+      "sha256": "da4ea94bdd7e84531d60feb55d409e8961aa176aef9a75cd8dac44177509ee43",
+      "source_sha256_crlf": "3707a15324d77fba1d2be9f57947d8ce7a598cf86c4ffcbdd38d5ad675741e84"
+    },
+    {
+      "file": "0098-kebab-touch.patch",
+      "bytes": 38680,
+      "sha256": "b4e01424a4735e303b85fae61fb0118f6f0d9b36531d12da4fc70dc9238faff4",
+      "source_sha256_crlf": "e7e6724a89b0959d877e6b1f73bda80a4eeb99d0628a8491f95c0376a6df9d9b"
+    },
+    {
+      "file": "0099-kebab-kdp-usb.patch",
+      "bytes": 6840,
+      "sha256": "2a983f20eeed763699e190d2d3665fdc8f08fbedd6472a3df54a3b62837996ee",
+      "source_sha256_crlf": "a99437602f82cd1d99519ee067023ae0867188df17c4bb604d0d64d1bb807c68"
+    },
+    {
+      "file": "0100-kebab-codesign.patch",
+      "bytes": 26782,
+      "sha256": "25fb2b1a20fb3a32190795e5c79ff0c0066fca09d730d8e6f58b1cc1a2985859",
+      "source_sha256_crlf": "87e16742047ef054b2f4cbbd38eabb0485258d92eaa85c19c72e8a2a9c47f26c"
+    },
+    {
+      "file": "0101-kebab-touch-input.patch",
+      "bytes": 22944,
+      "sha256": "fac60e4d46ec01f5dd2d2280f88f6a49fd3c700584c19ea4b6af1814467f4966",
+      "source_sha256_crlf": "a85e2560f7faf4f2666d146be760bd1b8aba0258fdb3cdd4b156c2b98ed431ca"
+    },
+    {
+      "file": "0102-kebab-dyld-shared-cache.patch",
+      "bytes": 48925,
+      "sha256": "62ce195d0771d1829d6e33d08c4a03b7c63f6438151eac7afe6375cacb8a4d5c",
+      "source_sha256_crlf": "4ef16d19a60a5c666fd538aa926155dd5504c2a374d426804776fce501e8319b"
+    },
+    {
+      "file": "0103-kebab-dsc-slide.patch",
+      "bytes": 25327,
+      "sha256": "a047c4a9f89d8aa36df126a16a7bc63deea460cf827d0dae95d9b0f2f3eeac84",
+      "source_sha256_crlf": "7f6694928f2df47dc618950f2cf9bbd2b9a6ec89bffa857d57a4197d4a17263c"
+    },
+    {
+      "file": "0104-kebab-kdp-receive.patch",
+      "bytes": 22790,
+      "sha256": "92e7e1de7fd0b0dc8c040c030089b2d0f92e5d028abf3efabe0936f29cf6b252",
+      "source_sha256_crlf": "de44a7d5ffd6dc18335216d2221640e62069676a58e50e3bf88cd509c281a5e0"
+    },
+    {
+      "file": "0105-kebab-console-reboot.patch",
+      "bytes": 14790,
+      "sha256": "93edfc93c7102189052566d662f137ffd7558d4048de61dd691e045af5343d46",
+      "source_sha256_crlf": "283e88865e4f11b49de1d6d829d01bbff2444b19d2872b4846f100e2ba2d8fe6"
+    },
+    {
+      "file": "0106-kebab-fastboot-diagnosis.patch",
+      "bytes": 12606,
+      "sha256": "0a532cd8d82f22bcd885340535d1cb723755d132bdb4b0ff73e28b091a77b765",
+      "source_sha256_crlf": "914b254aaa8d77f3bb639680227731d8c5898931ecf02f3db04e6e4d18cb4942"
+    },
+    {
+      "file": "0107-kebab-psci-reset2.patch",
+      "bytes": 13753,
+      "sha256": "fe82ab181aa3584b6f19d5823eb0e21bd5cfce93280f08825f0cd023fbf0c89f",
+      "source_sha256_crlf": "c100e888d158747d4e4343e81dff92ca3fd9ec6a8ac4732f120db61eae0de0e8"
+    },
+    {
+      "file": "0108-kebab-spmi-readonly.patch",
+      "bytes": 25760,
+      "sha256": "859560e99a3e38db521424b75996955b12cd17d296a0aa8479ee1200e48f5f73",
+      "source_sha256_crlf": "70e11c289bcdaaf9df6fb1b5b1f76666aa529e346fb796915df19b2f0ca3132c"
+    },
+    {
+      "file": "0109-kebab-touch-tlmm-map.patch",
+      "bytes": 1991,
+      "sha256": "ad02199d1052b0ff3dca679ea52d18047038e72ba0e3ab9f4b9cba7294ea6ef0",
+      "source_sha256_crlf": "8670ad4249ff2b3bb6fa6fcd509d468679a5c09539583905910793eee7626620"
+    },
+    {
+      "file": "0110-kebab-spmi-report-fit.patch",
+      "bytes": 5294,
+      "sha256": "46ae37817defbd78b4f87146592f522374553f1b99dd1bdb5271f3ceb49eadc7",
+      "source_sha256_crlf": "cb134aa32ec0985bbc9f7b50c5a7079b0009118da73b9f71fe53578787dcbdd5"
+    },
+    {
+      "file": "0111-kebab-touch-bitbang.patch",
+      "bytes": 13815,
+      "sha256": "93983b7a35e6b76b7ea63a84bdfea85d5c173605a9f7195b33a7c3769d547755",
+      "source_sha256_crlf": "cc9afa66c90899233bec06e46370197b136bc9c60b217c1bc58887908f3da3ae"
+    },
+    {
+      "file": "0112-kebab-touch-tlmm-tile.patch",
+      "bytes": 2943,
+      "sha256": "443bb9ea87c7e51e0b46898268f26aea95801bcf5c33a641959cc4852b7e3558",
+      "source_sha256_crlf": "a5ec1dab82343c2286333fff71344c5c61f325180dee92e8775fd0f9f86db181"
+    },
+    {
+      "file": "0113-kebab-touch-trace.patch",
+      "bytes": 13313,
+      "sha256": "d9d654c3a5ce137a387f33884f17c15dc74455a574e5676711f9efd80569aad8",
+      "source_sha256_crlf": "886ea4a4498691b67ee0330cf8aaa5b30cacd3e7d50833148526d23a998ec57a"
+    },
+    {
+      "file": "0114-kebab-pon-reason-write.patch",
+      "bytes": 24396,
+      "sha256": "52d723247eefc1aa6065845c2e3ad170b499a46ad493c0a8bf12d8fa1dc08017",
+      "source_sha256_crlf": "6650d0228620def234bd098b423af4ed0202daf93eec4b1816de3f21d465a483"
+    },
+    {
+      "file": "0115-kebab-spmi-warning-cleanup.patch",
+      "bytes": 2324,
+      "sha256": "83daff933e93ce5dc6586ab3841493130f301a3eb1b7e58c6e553fa7cc65a899",
+      "source_sha256_crlf": "c214a57128ea3220deac7a482cc7fa559ecffeb5a8b28050c10a5c5b1a8b428c"
+    },
+    {
+      "file": "0116-kebab-touch-probe.patch",
+      "bytes": 11567,
+      "sha256": "70502914369763fab071ad6e530b441d96e0f473c31c2ffc1a5f0c1eb98134f6",
+      "source_sha256_crlf": "78d1758cebec7fd941ef9eff269c9330734e25204ff21d97a22cfa28f48976b5"
+    },
+    {
+      "file": "0117-kebab-touch-clock.patch",
+      "bytes": 4640,
+      "sha256": "03c1bb752c630594965bd434373d3863b117755844ece2050d5218bc00e45354",
+      "source_sha256_crlf": "158c01e186bad0441ff8c0cae1be7d9d3681182abc6ae00103f1d10e3f2e6ed7"
+    },
+    {
+      "file": "0118-kebab-touch-fifo-handshake.patch",
+      "bytes": 4438,
+      "sha256": "2907fa651457f0f4e423e23e7669133b45f1666b7d282962e290f2e3095350f1",
+      "source_sha256_crlf": "5d5409863aee1f6e48bde2fd137e83085817eb70bae65cc9cdf079e340faa2dd"
+    },
+    {
+      "file": "0119-kebab-touch-s3908.patch",
+      "bytes": 5458,
+      "sha256": "6751a498fbc637439b80ed3bf2ce828d24a77a4acbaddf43f15c45a6075351e7",
+      "source_sha256_crlf": "8d308a867a9362ae28da4fad29d31ef6552e4984155a84fb9f794edd58f60c39"
+    },
+    {
+      "file": "0120-kebab-touch-recovery.patch",
+      "bytes": 14577,
+      "sha256": "9516f9831fb29839857c7cf3957f909f006e675f50096e454052278911ba6e8a",
+      "source_sha256_crlf": "e887f7d22a299469aae3cd7e614c7a5838f9693ba7b78a427bf3afe2c62d4a5c"
+    },
+    {
+      "file": "0121-kebab-touch-guards.patch",
+      "bytes": 2690,
+      "sha256": "de1be4a6e64406ce01b70139f6e21a8741b7ccb9d6121c8cbf1bd40884b93696",
+      "source_sha256_crlf": "c2b90b55b330a24d3c808b125ee4fc92b4e0af0824559e802fdcf63c656bc002"
+    },
+    {
+      "file": "0122-kebab-spmi-power.patch",
+      "bytes": 8284,
+      "sha256": "f96e4187ca50ccd8be6bd9969c2a3d10b23b1e674531e26eb6367f7d7d740ffc",
+      "source_sha256_crlf": "ef6d017a94f2ac6ab6b563dbc82a2dab95cbaf78e990a9a3ce876bf2b5592cc6"
+    },
+    {
+      "file": "0123-kebab-rpmh-discovery.patch",
+      "bytes": 7708,
+      "sha256": "c42f27d9a2e282a842fce538f98bfa94333116d4b281f7fb2b78bf21aab310c1",
+      "source_sha256_crlf": "6ae444252178ae50ec53554f4bc22da3635c6a85b687fa36b5f00fe33c853f9b"
+    },
+    {
+      "file": "0125-kebab-rpmh-tcs-audit.patch",
+      "bytes": 2615,
+      "sha256": "2bbaffcdcb7fd0753db56f23468a4c12b6566747d7a573faaf5f0e04b5c78f16",
+      "source_sha256_crlf": "eb1874734f9e2810e6ec8d2a584c6ee1fc3c236d3c383bf893cd3716de76c93a"
+    },
+    {
+      "file": "0126-kebab-rpmh-slot-audit.patch",
+      "bytes": 4158,
+      "sha256": "caad9a0589006788d791ed8299a6005928ba79dcea29c3cccc83e9201c9240db",
+      "source_sha256_crlf": "7840d0cf8a6eac5851e7aa57ce056d679061709fbde7a874393c30ab65727b96"
+    },
+    {
+      "file": "0127-kebab-rpmh-tcs-geometry.patch",
+      "bytes": 7924,
+      "sha256": "032ab4d912ad2e3fe0904010e0ddbd15a68e2993c30240ef8488deda64f6cb7f",
+      "source_sha256_crlf": "a90010088660e32e5b548c1ef2666736a9539d0c5cf7f0602a3d06f0325953bd"
+    },
+    {
+      "file": "0128-kebab-rpmh-tcs-sim.patch",
+      "bytes": 4940,
+      "sha256": "044fad94eeee5119ccf75953cbd13c9793a055cc742d9b9a4e289d6c18614d3f",
+      "source_sha256_crlf": "af9bdb9447d02f610f04859acb41deca92ab33239c86700658cc16117a400894"
+    },
+    {
+      "file": "0129-kebab-fwlog-reader.patch",
+      "bytes": 11996,
+      "sha256": "7498d21f0b702c3075814f73dc7a01074ea87129b93b3ef25f82b91e496c7e90",
+      "source_sha256_crlf": "714e2ea1ca71ae50e13c8c89f0c88e49f3f250db1f81da08bd058e87c58a2c17"
+    },
+    {
+      "file": "0130-kebab-vrm-rail-enable.patch",
+      "bytes": 49592,
+      "sha256": "9e807ea9d55f9307c5b052f0a69ecbe85afe5b2890dcae7e6d77df20421827ef",
+      "source_sha256_crlf": "e98b6a563df5723a9ef2cc00a932a2f6c3471ad9edbd85aad281d2551ca6045d"
+    },
+    {
+      "file": "0131-kebab-userland-install.patch",
+      "bytes": 50023,
+      "sha256": "7b9ae4e26886c607181f5c444cea97fa04d4094ed59ea2e64494afdafef913fe",
+      "source_sha256_crlf": "fb88f4cf5849d7ce0c9b7e4f54ad3a8d4b148ca7c7f88ff47577e805df046b7b"
+    },
+    {
+      "file": "0132-kebab-touch-power-identity.patch",
+      "bytes": 34494,
+      "sha256": "e4c2794fb4c52cc6c3ccb38b39851b3f2b8837932589192d3ccfb880048c15e7",
+      "source_sha256_crlf": "07934cc5745d05161dce28605d5e9dbfe91fc8ea7e52cf79b818714029caa769"
+    },
+    {
+      "file": "0133-kebab-root-volume.patch",
+      "bytes": 44465,
+      "sha256": "142da81d1c94c765d9a4d611184c020708e4dd008130d076ac9c3c05aa21b595",
+      "source_sha256_crlf": "8a620b9ad7973e9b6fa699794405ef417f2aa2e335b84efaf62d14af42ea9857"
+    },
+    {
+      "file": "0134-kebab-panic-recovery.patch",
+      "bytes": 10783,
+      "sha256": "d2ee70486b4424073332c1279561073759aedc19b28ae3b64d5c86edc5985209",
+      "source_sha256_crlf": "bc0dbdd5d0d293853669f1d0b9f7ab17177f7976347f1c43ce1f972d6a3d58ec"
+    },
+    {
+      "file": "0135-kebab-touch-reports.patch",
+      "bytes": 77824,
+      "sha256": "14148b55f35290db637e7afdf3ca523520a1ec3489a0b4f6446d23aaf18feb01",
+      "source_sha256_crlf": "5b4509d21e7a288080ae77c6bc240d73a1216930d51242ce5efd7cae0b8f0d9f"
+    },
+    {
+      "file": "0136-kebab-exec-diag.patch",
+      "bytes": 16089,
+      "sha256": "6f16bd095748899ec5d1af73c218cce13d1c3b5903adb756a5619566ff265134",
+      "source_sha256_crlf": "dde2bd2fda975d52c9a976655b6bd6fa490e7cc9eb798f792d3ce5ea9ced120e"
+    },
+    {
+      "file": "0137-kebab-dsc-slide-size.patch",
+      "bytes": 1844,
+      "sha256": "80088fe53e5513d936fc57b6f26591994cab9981ff1af561b2b22ae9c3460c0b",
+      "source_sha256_crlf": "c9707a1707c9c1531c9318fb1de6df4cc0fe330fb6691124d9b0f4ad55fadb06"
+    },
+    {
+      "file": "0138-kebab-kernel-skeleton.patch",
+      "bytes": 23023,
+      "sha256": "a7c528b782e003bb709eeb6fd3b887c763f7b53dfb6d4a90f52bfbc801ef2db6",
+      "source_sha256_crlf": "12d579c686d2f5f3d3b67c5ce31992ae2326176141e22d8524ed6e8601869e1f"
+    },
+    {
+      "file": "0139-kebab-keys.patch",
+      "bytes": 46748,
+      "sha256": "1b6ab90a6a49f774ea1da34853265eec0ce9c849b4f24c5c86bdc4f4d3f860f2",
+      "source_sha256_crlf": "601411121ac2802f94d4968fb8a6f5d64dbf6892849965eb92d4a9bc56252637"
+    },
+    {
+      "file": "0140-kebab-copyout-fault-diag.patch",
+      "bytes": 12088,
+      "sha256": "fe070d3ef6e00b3fe6078623dc86df0b1fee041f2558b27f46efaefcfc99e49d",
+      "source_sha256_crlf": "4cab4243d0418da43019f59117f5f67ea22d48bda73b9c1f8268f0b54ea70d43"
+    },
+    {
+      "file": "0141-kebab-userstack-sp.patch",
+      "bytes": 369,
+      "sha256": "bbacdec1e4151319e2d400e1e5ea21608164083464a3a58d7f10093ad2f44ecd",
+      "source_sha256_crlf": "92af4d9efe075c6dd89a39fd74074e6fec5cb5ed3af5b5043018fbef90e3fd2e"
+    },
+    {
+      "file": "0142-kebab-dsc-dynamic-config.patch",
+      "bytes": 16828,
+      "sha256": "5e26f26c7b4c11c7f3593a0119cbf27568e9e8726482e27b6d9195159ef3dc55",
+      "source_sha256_crlf": "f307e2926b4f25f2a500d076d55ccd0b465afd32c0d5682fc40939747be72129"
+    },
+    {
+      "file": "0143-kebab-dsc-log-budget.patch",
+      "bytes": 13733,
+      "sha256": "a5da150278b6fbd1ed9a1d67d88bbe54cd1b0a0b6e8ecc4b247ea27a45a37896",
+      "source_sha256_crlf": "dcb341fe669b77c1950c5995260e973ea10ff205bb22e0a339fb8713841f57e0"
+    },
+    {
+      "file": "0144-kebab-xpcproxy-spawn.patch",
+      "bytes": 1807,
+      "sha256": "fb1f691e71054a75bce16d9e502fe70fde974d0020417bb37f4facd28c3fbc55",
+      "source_sha256_crlf": "86073418f846636fb3f9c2f27a92c726e0b871e3f67cc2ea3a484855f37b2cde"
+    },
+    {
+      "file": "0145-kebab-system-console.patch",
+      "bytes": 10393,
+      "sha256": "f50d447e5b000a22b488b320372f8c11a28869e7bfdd052f381d9543c515c088",
+      "source_sha256_crlf": "5d7393176bee8efc6994a42b01a1f3789d2044a1df4c57a720ee37d31e95546e"
+    },
+    {
+      "file": "0146-kebab-console-write-audit.patch",
+      "bytes": 4866,
+      "sha256": "b86e4212f084d6b0b171dd9bbe90ea778b60d6815d8f1a2f3302e7ea191a520e",
+      "source_sha256_crlf": "217816931c59c87a6e717852835fe7e850144c83b6881ea04da8a501d8e67794"
+    },
+    {
+      "file": "0147-kebab-hfs-large-file-audit.patch",
+      "bytes": 1679,
+      "sha256": "018e3cedb8408e4beced3232e34485dce169a827e865e8e525fb3bfb0c9ccf6f",
+      "source_sha256_crlf": "fa7b587ba7fd909ef8481a63140f32001459672e47c8ed067dbceea0a47a9841"
+    },
+    {
+      "file": "0148-kebab-install-durability.patch",
+      "bytes": 16962,
+      "sha256": "4857f28306b2f74f3b7a19896d100dcef96d4c90699143ec0c22f2b2bb95209b",
+      "source_sha256_crlf": "21a178752a3cafa942ca992644b4a2db8ce3d2dc5c6744863c29436631bbd685"
+    },
+    {
+      "file": "0149-kebab-install-free-delta.patch",
+      "bytes": 12391,
+      "sha256": "4ef303facaa7bc76edc2e458ac244ff7b9f5b7450f06e957986cb247137754de",
+      "source_sha256_crlf": "d12898ab3105ecb02e8d0f5446be373d9a25bb349be85e1e03c026531eab9348"
+    },
+    {
+      "file": "0150-kebab-dsc-bootarg.patch",
+      "bytes": 2294,
+      "sha256": "38e6af20d010bbfcec80d416d20e2f2a80cd0eb26462672d631ba20eab40fd4e",
+      "source_sha256_crlf": "08660e502b48fa3beecaf2923035f03b122ed218f648b6013e379fa8db8be246"
+    },
+    {
+      "file": "0151-kebab-panic-restart-no-blocking.patch",
+      "bytes": 9168,
+      "sha256": "f88d42cd4775a85d60cc7206b113b869466de127eb0f0580ce0d283861434470",
+      "source_sha256_crlf": "bbce3895598c2ef7ba59314cc9289e8c982b086b143d11578362940d09bc8384"
+    },
+    {
+      "file": "0152-kebab-cs-platform-flag.patch",
+      "bytes": 3277,
+      "sha256": "a30e550b181d9b884829811175a2ab4cabe5989638de4d1596be67e5ba1c72f4",
+      "source_sha256_crlf": "0a775f5f1e7a2a532c538731f8b1302c55deeb0c0e0ae1c41dbdb447a7bbbed7"
+    },
+    {
+      "file": "0153-kebab-dsc-dir-scan.patch",
+      "bytes": 8965,
+      "sha256": "a2d774524be4a9fb72ad5223a49d181224ba1e79c383d9350c332da9a201e7a4",
+      "source_sha256_crlf": "20b151acdfa3950ba601c6d36bcbaad3749ecd0f8d67e607bc679e77ed5c6b76"
+    },
+    {
+      "file": "0154-kebab-cs-signed.patch",
+      "bytes": 1987,
+      "sha256": "124f772d3387003e1a1a11d99076454cf30e759fbe2e3aa6daebb7d5a7e36f01",
+      "source_sha256_crlf": "5cee0e45d7014c5d10579074f6ff73693ad4f36298f83c203d5441dbbed140e8"
+    },
+    {
+      "file": "0155-kebab-prelink-sparse-index.patch",
+      "bytes": 3974,
+      "sha256": "d0a2da8ca1a0b4021629b0ecaadad20c0e6cf7b3205f8d780242a60034f44d91",
+      "source_sha256_crlf": "069ca135cec3eea8ba29aa007bc7141d5a19d5e037c4ca4b09cdabf320d2feca"
+    },
+    {
+      "file": "0156-kebab-prelink-security-init.patch",
+      "bytes": 2093,
+      "sha256": "f9ea76df15b01c8073c0fe8e38a1c05ac9db9202c393811756f6b616275b4675",
+      "source_sha256_crlf": "fae782159b8d607aca4c1515ce8e3238c76dfe5d1a50f1ada7af7735f132ee5c"
+    },
+    {
+      "file": "0157-kebab-prelink-symbol-shims.patch",
+      "bytes": 4849,
+      "sha256": "21195a1c655425d8102d7c3ba660bc75b6088d2965ea0357cac303798deb02cc",
+      "source_sha256_crlf": "5f0322d47617b620f4381789eb1a62ce83c055e2101aa267a4c35b6cc2c20668"
+    },
+    {
+      "file": "0158-kebab-ufs-iomedia.patch",
+      "bytes": 161440,
+      "sha256": "c39c1415e6771b32bd93762734fbc8fbb2b668b5e7eebbcbf2ae48303542cb54",
+      "source_sha256_crlf": "8828e4e8e38b7e3f52270b8683f4b4fdfe59637ee74a7675f77ad36d0b2664ee"
+    },
+    {
+      "file": "0159-kebab-ios-vtable-padding.patch",
+      "bytes": 2221,
+      "sha256": "ac52abfe644fc985afce560261767332e0500a9eda4773a2daada52cc38bcb8c",
+      "source_sha256_crlf": "d97c176d2f03c825f5ab708009542f5d903736c1630932f59f1a60a8bfa9f37a"
+    },
+    {
+      "file": "0160-kebab-exports-reserved-filter.patch",
+      "bytes": 23275,
+      "sha256": "cb7b1d58a44ba47eef596c4bd7a84a42d3183825165028d6fd1d8ac8d37092dd",
+      "source_sha256_crlf": "57a34b4187f0ef07fb77006a534cf32950083b69077133977d45fa2277c5d56b"
+    },
+    {
+      "file": "0161-kebab-prelink-index-bypass.patch",
+      "bytes": 2962,
+      "sha256": "c223f21a61435ecfef197cb65b59c97dfd29ff7ef67f0bfaecf1c1fd548c5c8f",
+      "source_sha256_crlf": "df22879a027399dc80bd222759c44f54ba40235ff7c3b1f83760e791498b819d"
+    },
+    {
+      "file": "0162-kebab-prelink-kpi-tolerance.patch",
+      "bytes": 3973,
+      "sha256": "3d977ba8921fa3f1815801831dde2922a00bc9c01947040c3db84ba3a9abbd78",
+      "source_sha256_crlf": "9e4f91ce3379bc7dc9ac624643100a78a93d4119fca9ae8ae2ae926e98799361"
+    },
+    {
+      "file": "0163-kebab-prelink-mfree-round.patch",
+      "bytes": 2230,
+      "sha256": "46bab9083e58da6f18e379bfa9cbadeec5170651a04274f5589485507cb2aa5f",
+      "source_sha256_crlf": "e964a735e7cdb070987d72e54de98046265a62e1f7aab4ea86ed55ffdec9c16c"
+    },
+    {
+      "file": "0164-kebab-prng-prelink-fallback.patch",
+      "bytes": 557,
+      "sha256": "e13580bd414f012e04baab2e1eb497d00ed5f37adac3afbc24b81338810a0ba2",
+      "source_sha256_crlf": "1fe70b80acd2353b3e5f26388bbb4f1ce6d00fc7980db0c78f82ccfcc26105b8"
+    },
+    {
+      "file": "0165-kebab-usb-early-console.patch",
+      "bytes": 458,
+      "sha256": "db40249d1e208aa4ccaaf6156f1cae60d9911f70ed3d677ae3968319b7d5089d",
+      "source_sha256_crlf": "93f5438b3f2e31f8c9d35f738f740635e559a3ade55146d8bd18ed58a9503bd1"
+    },
+    {
+      "file": "0166-kebab-amfi-prelink-fallback.patch",
+      "bytes": 1248,
+      "sha256": "284ede3ce6e3feec0bf9ccb2495cf2e435ade1e1e6d88df94e857673ece2ade4",
+      "source_sha256_crlf": "178c18dbc53ad9fd4e02f8bcd6478b8a9b7e763686ac7e8ce5b569c984a0bdaa"
+    },
+    {
+      "file": "0167-kebab-panic-fastboot.patch",
+      "bytes": 6290,
+      "sha256": "12c1506d5cb1f9579abe93ec8f805e5da708927305466f42dd6daa603b50a62e",
+      "source_sha256_crlf": "84eb311b242750019884a5d75ec8e417790388894f6a7626c6c4b9ca2b2ec76e"
+    },
+    {
+      "file": "0168-kebab-cpu-personality.patch",
+      "bytes": 1364,
+      "sha256": "63da4ebdeb72bcb76e183c0a395490afa4563f6ac585154202d3faeb7302c55a",
+      "source_sha256_crlf": "2e6dd4f9afee72f7a2b76986d42e27bfa1be1e6394d9fa962147ee84543ed337"
+    },
+    {
+      "file": "0169-kebab-development-pmgr-nub.patch",
+      "bytes": 3303,
+      "sha256": "399bfe38bccb35f438803741f3b02fb4802c0a8f24fe212b57ea7b20f858b37f",
+      "source_sha256_crlf": "0f429238105e4a7c93197e15e53e2f3e37bee28e6d594b8da7f56fcd6559c0a4"
+    },
+    {
+      "file": "0170-kebab-iomedia-root-identity.patch",
+      "bytes": 6306,
+      "sha256": "1112f9c778ab1c2f7650f826d185afb39de07728a1e610bb0f3de46f8b0b1f12",
+      "source_sha256_crlf": "1ae88ba8ec76c33242729cc68af0384d705ea233eee331290d51173807db5137"
+    },
+    {
+      "file": "0171-kebab-apfs-volume-uuid-root.patch",
+      "bytes": 1964,
+      "sha256": "7e98638242110e2fe94ce294fb63b263926d4d4a4b4c067c90468354a82c8162",
+      "source_sha256_crlf": "2ac2230e0822cfa41a1006d50af2b24f6fb69a826211935386e32aa98c367be8"
+    },
+    {
+      "file": "0173-kebab-iokit-driver-lifecycle.patch",
+      "bytes": 19387,
+      "sha256": "e67fb0efb7f1a8e0ff06c13a83380a09180e4cbcf764a71256430e3a383100ae",
+      "source_sha256_crlf": "e0adca634775929199f223a666747723457fdf99bc0c73e1e1c557e8604a39db"
+    },
+    {
+      "file": "0173-z-kebab-prelink-storage-inputs.patch",
+      "bytes": 4409,
+      "sha256": "5aa680db32453c4489fdc2be77b3e8cafe0bb9a39a7198b742a341a9c4bc2c0e",
+      "source_sha256_crlf": "95f175d2e76148c3f68eeb4ecbf01d6accf8956aad83a7fb94746f4376a27a0d"
+    },
+    {
+      "file": "0174-kebab-blockstorage-contracts.patch",
+      "bytes": 13108,
+      "sha256": "7bc285744de7554a3da0bf35d5c30d2d561f50740f0ef9d3fabc5f830f4f710a",
+      "source_sha256_crlf": "899658c17ada7500a370a361be31ab140b8198bbafa893bb684af7d81e4f4479"
+    },
+    {
+      "file": "0175-kebab-spmi-normal-serialization.patch",
+      "bytes": 5839,
+      "sha256": "b8040841bdaaf443281eea3312feba0c05fdbd8ece7712cb5f67f267bb90f5f0",
+      "source_sha256_crlf": "510454e437646c8c2d0226fd40d7b24c223228617eaa2be945d09c5d1ed6e8bf"
+    },
+    {
+      "file": "0176-kebab-spmi-bus-extract.patch",
+      "bytes": 31531,
+      "sha256": "0157ceac8142e1ddda82b58857f178f70772d0ff6216ea121ed4e4b498460a99",
+      "source_sha256_crlf": "f22f936a3c3263336f3d9048de1e30e7f2914db9fe2bd46890e31913bab64032"
+    },
+    {
+      "file": "0177-kebab-pmic-clients.patch",
+      "bytes": 130484,
+      "sha256": "866b8588a058eb86eda003bc1d7073a033d84d87bf742af52371758b064f14b5",
+      "source_sha256_crlf": "a4c719a9e21b6cf9da385e6d140b1645613500e0e84b8193a5a047cf5a31a83f"
+    },
+    {
+      "file": "0178-kebab-spmi-iokit-services.patch",
+      "bytes": 16427,
+      "sha256": "9760b09587bedb443bca4073027543fb2f61187f09ae1b79f36cdfaa937da2de",
+      "source_sha256_crlf": "6dfd9ca5d6cc050a9299835cca16ceebc1188959d54ebff0a6a043ad3f5b4283"
+    },
+    {
+      "file": "0179-kebab-driver-diagnostics.patch",
+      "bytes": 6142,
+      "sha256": "82f5777ee86efd47d616241e34ded75bfa98e503872038bd93f33fe20f2203f7",
+      "source_sha256_crlf": "0c69d3cd59de1782dd0b4f46e3f76b8ca1264824be0229cd84810cb7160462f3"
+    },
+    {
+      "file": "0180-kebab-geni-transport.patch",
+      "bytes": 88333,
+      "sha256": "43bf6bf69d4fc01489589d47be836a5f087ec130b30815948617f55198e610bb",
+      "source_sha256_crlf": "27a840477e08b54ab700f4238fafc02e2f16c6ad274de3dca52bf519e67f8785"
+    },
+    {
+      "file": "0181-kebab-geni-iokit-services.patch",
+      "bytes": 15131,
+      "sha256": "10bd20e434a57e68776e80c33b189ddf30baf122fae42db3e3e6ababd1672b67",
+      "source_sha256_crlf": "633eefce57acdb80d295bcd35508a4dbce2f4137d8cd9af773061d378f2b1999"
+    },
+    {
+      "file": "0182-kebab-keys-devfs-phase.patch",
+      "bytes": 3525,
+      "sha256": "1df5e47a8118653f3c73228d3e2d0ccf5c58227c48c2951041965bd205d8b1a3",
+      "source_sha256_crlf": "2b730c102cbfa5dc791c70119d9d126b106612125cbbb3648081b12c0b56776c"
+    },
+    {
+      "file": "0183-kebab-process-observability.patch",
+      "bytes": 6141,
+      "sha256": "e0b28132245deab23cc2497e6be05e479a9720d42bcf774b100f3eb876adad7a",
+      "source_sha256_crlf": "a443797537f2c64f299b9e8edb517f21e96ed19c4d132323858dd2a50fe8d080"
+    },
+    {
+      "file": "0184-kebab-blocked-stack-snapshot.patch",
+      "bytes": 2570,
+      "sha256": "f6644d7d621f006b64f6a4523d64bc23994012c088c565393a1ff463e6d733c8",
+      "source_sha256_crlf": "735c865638e55fc513528e70d8e6ec48d11bd18e0a2f964ad86993248564a7d6"
+    },
+    {
+      "file": "0185-kebab-pid1-sysctl-trace.patch",
+      "bytes": 1684,
+      "sha256": "8848791f77ab9f0502b7b2fc0927ab18f0918ffb364c9ebac433d8e624dfe47b",
+      "source_sha256_crlf": "df052122c94170d7009bd8b8a9134826180a2ccdbe680c6af359dcb81c9103af"
+    },
+    {
+      "file": "0186-kebab-image4-defaults-provider.patch",
+      "bytes": 1172,
+      "sha256": "5d547f57c3926ab741b2200066c26b5c6527ca0bde27a8d74970f32daa0f0860",
+      "source_sha256_crlf": "b729f6f28a437a288cf5933fea9f86f7727302494ee3c95948f4e3c017e68226"
+    },
+    {
+      "file": "0187-kebab-software-aes-20H392.patch",
+      "bytes": 19671,
+      "sha256": "81dcdaaa6c9f062538f1d0cad786112d8608daa1df7c8feec66a80b22fcb0aff",
+      "source_sha256_crlf": "09e20eba33d2d7d79b1b29ef6b2911f4fdba75901b475f9a27389dedb64fad13"
+    },
+    {
+      "file": "0188-kebab-aes-kat-diagnostics.patch",
+      "bytes": 3044,
+      "sha256": "67a484a3f9d6bf2c871f6094aa1681b121803c7822cfb8c0d91293ee2e53d4a7",
+      "source_sha256_crlf": "e3781e56aa124f4b5abcd7727d8af40a7fc3118dd6c34c19de9421394c195c31"
+    },
+    {
+      "file": "0189-kebab-iomd-source-static-upl.patch",
+      "bytes": 1696,
+      "sha256": "d97e8964ff39db6b266390d4ec6275245e7e7e0af1c797815c8163cc4b1791d6",
+      "source_sha256_crlf": "12ce69519810a3baab845d6af34db04fc52b2a13e07dc9eb338753bf82b39200"
+    },
+    {
+      "file": "0190-kebab-software-aes-opt-in.patch",
+      "bytes": 1187,
+      "sha256": "f778370eb3a1c688c480c93953e1844a7bcc8f22112905bcbd4d357122d77518",
+      "source_sha256_crlf": "1fd15340cfee678a7963b4d6e6a515a8cb692fc6e88c46f05654fdb470930983"
+    },
+    {
+      "file": "0191-kebab-apfs-preboot-probe.patch",
+      "bytes": 8938,
+      "sha256": "9c2b1f8d767b4b18eb75b4fffb9fe79f6b4610534d5b19203e091be81bef368e",
+      "source_sha256_crlf": "f46731501f5d222ec21b9f96b8e114aa56398dd508ddd4a2596728de0a20bef1"
+    },
+    {
+      "file": "0192-kebab-apfs-persistent-proof.patch",
+      "bytes": 9342,
+      "sha256": "ef78817e4e9f96012ea2f370be102ace3849a085bf8cafe2644ec9a579c5e554",
+      "source_sha256_crlf": "82af80b57fdb93054b2f0c91442c0e42e9a7d81603365b829d2a49284cc7166c"
+    },
+    {
+      "file": "0193-kebab-tested-boot-glue.patch",
+      "bytes": 14886,
+      "sha256": "ab4ad8bfe3093eb89f1b0468537fabf6d91d626fa534aa5bc5cd6ae19795b0b0",
+      "source_sha256_crlf": "96a49cd6526657303275098f70679a6d543ca8b931975702c3232a11841d4738"
+    },
+    {
+      "file": "0194-kebab-prelink-board-scopes.patch",
+      "bytes": 2501,
+      "sha256": "4ce384803aa4194e8e391078574b329f51f4a651726d90d6f858813e15673482",
+      "source_sha256_crlf": "3a34d31f1f19b65a3de9b889b8f9df0652a5e4aade3e04089311e182f3c251c8"
+    },
+    {
+      "file": "0195-kebab-scm-capability-probe.patch",
+      "bytes": 4916,
+      "sha256": "15c6dee290fc05f086bdd8f49893e0fc4e8265af1566cafeb4ca8483fec25fb1",
+      "source_sha256_crlf": "95dcce26f9e8b5e0c4173dff37bd091b5b48ce2f8cce1c6a1a5126b2420a0e0d"
+    },
+    {
+      "file": "0196-kebab-reboot-policy-layer.patch",
+      "bytes": 28908,
+      "sha256": "58a111e2852830f9a734a0c1dc49b462efa3e4f6db760fb47465e5692af0a35a",
+      "source_sha256_crlf": "5b4d4ce33a82ac000541f3b5f71d54b255ad24221ee4d00caafd484c8206ea9b"
+    },
+    {
+      "file": "0197-kebab-fwlog-snapshot.patch",
+      "bytes": 3308,
+      "sha256": "f1fc99c641613ab01f4f2520df820666ad5c8e38f9e385243fad6a1285f59180",
+      "source_sha256_crlf": "16842f5cb1de9cbfe8ee136c4171ca25f0b8600659ad7e2128ca77bd0be26926"
+    },
+    {
+      "file": "0198-kebab-nonce-backend-capabilities.patch",
+      "bytes": 645,
+      "sha256": "5c75a2982bad7297126fdd8dcb48e5dc4686efceae19b7f5ce5bb880c702f1a7",
+      "source_sha256_crlf": "131c52d54b7740765069d35fefe6c4697a24b2026b6391f0f3d78ce5d85ea1eb"
+    },
+    {
+      "file": "0199-kebab-fixed-qsee-lookup.patch",
+      "bytes": 7023,
+      "sha256": "9f61e8868d4a97e8c942bc3b5c7d0e77ae1250158bd708c4dae6ffea69fd47f8",
+      "source_sha256_crlf": "6c22056f9a737ee28900b103fac206e9894446065f7e9a84bb4443eb386a587a"
+    },
+    {
+      "file": "0200-kebab-keymaster-version-probe.patch",
+      "bytes": 2739,
+      "sha256": "e5c8d85f862e0ffc885defd96058b247473a5b199de5209d31f96aff68d918ef",
+      "source_sha256_crlf": "1fac920d9a9e539177a1f1135fa3bef8a9edf6ddfd4ed810e8a275129dbca473"
+    },
+    {
+      "file": "0201-kebab-hardware-wrapped-key-probe.patch",
+      "bytes": 6483,
+      "sha256": "1b29c90320bfd236957dbdfd8a58ea35e2b919d8cc0ae06da1b8539eeeafc72c",
+      "source_sha256_crlf": "a3f1313090c59ec3176fa9b64db722780b4c3440b9ccc7eb4399fb09457175c3"
+    },
+    {
+      "file": "0202-kebab-keymaster-storage-key-tag.patch",
+      "bytes": 476,
+      "sha256": "71a51c6a3485cd121272d3dc07c9ba0c82ca307077a950a78ee7cfd22f27e160",
+      "source_sha256_crlf": "bb857d15b0809710f4a67f02db68416584fd629f4d8f2aad1b85fc65ecdf0e5e"
+    },
+    {
+      "file": "0203-kebab-keymaster-cbor-channel.patch",
+      "bytes": 7182,
+      "sha256": "64ddd817f8a42a909ee44f20eafd46c27d6b993eecdd798d134ce08385f5f665",
+      "source_sha256_crlf": "7656372a37ae6910fdf004b2ef8f341d2c695aea9ec87056c803d745342b7248"
+    },
+    {
+      "file": "0204-kebab-keymaster-hios-configuration.patch",
+      "bytes": 2250,
+      "sha256": "2ce26b4528d0d6d20636db8cb19a6bcab85f8d5ca1940bea91fdb59c6f10d939",
+      "source_sha256_crlf": "9f452e6f5d8c471e916665c903a3a21bfd676e666ed528e731cb0e1794499d60"
+    },
+    {
+      "file": "0205-kebab-measured-vendor-keymaster-config.patch",
+      "bytes": 2813,
+      "sha256": "51ea7fe7328ff4e33fac6c24bed0e5c0d13479adae1e32851e60aa96530025e1",
+      "source_sha256_crlf": "86d538aa09da9f1d1b316d222c18e1dd0172eff7bb8408477cfced2146b80847"
+    },
+    {
+      "file": "0206-kebab-keymaster-aes-key-comparison.patch",
+      "bytes": 1823,
+      "sha256": "179ca8f6d2efc9946efdc38d28140a0bc36b17d00eadd518ff5498f119d316e1",
+      "source_sha256_crlf": "858fa50be0c9824e5cbfb6d4eb89a25a26d26ff159b29c5286afd04cff2d095d"
+    },
+    {
+      "file": "0207-kebab-qsee-filtered-diagnostic-ring.patch",
+      "bytes": 4691,
+      "sha256": "64b518a79f582d04d2d0ca6c2e8ce5637fef03263720c0042a384eccc0a97619",
+      "source_sha256_crlf": "57ecb2961c2bdcca9577727b3be801794d665a681766e908e02fcffd378f351c"
+    },
+    {
+      "file": "0208-kebab-qsee-live-diagnostic-query.patch",
+      "bytes": 3243,
+      "sha256": "dee0ebbf929a765640a675a12a2b4b6241a2edfcf0060a06dff87a06b1022539",
+      "source_sha256_crlf": "faaef39a6c9b02e059b20226d704b0bff3f7f116c3c598417c01b9e45e13ee3b"
+    },
+    {
+      "file": "0209-kebab-readonly-keymaster-firmware-inspection.patch",
+      "bytes": 5169,
+      "sha256": "6d707e22974c8fad2f6df60017ad300dd90eaa1bd442bf4dcf135ab707dad71d",
+      "source_sha256_crlf": "1fd7e69743cdfb71dd7e44260390bf0aea8ab790718d26d4b0a246eca3b7b7fc"
+    },
+    {
+      "file": "0210-kebab-fixed-qsee-hlos-time-listener.patch",
+      "bytes": 4869,
+      "sha256": "d4b0a034a04dce72a8d221843a8e1587f4421a400ed6f9f0cfa84443b39c11da",
+      "source_sha256_crlf": "d41bb391149550535a919d15743eec7ade1f3c1ebdb930915b81f27b9ea491e9"
+    },
+    {
+      "file": "0211-kebab-opaque-nonce-keyblob-persistence.patch",
+      "bytes": 10524,
+      "sha256": "ae8d3af5eea52837f4246dad3613f8285df4d3484e971263b351d79d56fc6cb1",
+      "source_sha256_crlf": "00fc27c10aa7e2be48ceb4b7b8856c21730b568b746384a1ce47842ad24d7abd"
+    },
+    {
+      "file": "0212-kebab-hardware-root-nonce-selector-2212.patch",
+      "bytes": 12402,
+      "sha256": "6199bdc67fe3a84c338bb1f8218f93b896abcc800575957b699d33506d123b31",
+      "source_sha256_crlf": "e2b640d77e7fc809688b30aafb4e35e674b3f324ce54b1f95c00992f4d356d66"
+    },
+    {
+      "file": "0213-kebab-apfs-only-profile.patch",
+      "bytes": 2618,
+      "sha256": "4ca9196ed9740d83cca1fd4cccf5c778714ff4c3c99bf65244f0ab7277095ca6",
+      "source_sha256_crlf": "f0e7e94788601dfa520bcf3138f67e4fac459b7a28ddc62a8940356d4e6aaf05"
+    },
+    {
+      "file": "0214-kebab-fixed-systemos-apfs-staging.patch",
+      "bytes": 9583,
+      "sha256": "68c8b72effa0d6e078540c22fb99b017a4f513dfdc8fdccb6b524b8dd492ff63",
+      "source_sha256_crlf": "dc97af5a53bc630a6d9676b131bae6e890bd650f621e41e77d1b17b3a3f05a72"
+    },
+    {
+      "file": "0215-kebab-bounded-systemos-staging-io.patch",
+      "bytes": 981,
+      "sha256": "3b59e038f4ae347471babf363a6ea8c8bcbce4020b3460029fd626185b1746a0",
+      "source_sha256_crlf": "cbe6edb9c34dbb5bfa313269873d8fce36935ad028c54cae8bcad2b714c2a15a"
+    },
+    {
+      "file": "0216-kebab-sm8250-smp-irq-hardening.patch",
+      "bytes": 9525,
+      "sha256": "55b00c5a43b92475df1a226b8c84d7843fb7543f806b2c4716268db86e984405",
+      "source_sha256_crlf": "ff2c5d5b6e6fe47330ebed3f7f13cd28299621d1fc9ab96102c270db9090bc8b"
+    },
+    {
+      "file": "0217-kebab-explicit-incomplete-systemos-recovery.patch",
+      "bytes": 3260,
+      "sha256": "264c3e92489d7d22bb976d800261609c02a04e96cf730347460548f6cb34d7ce",
+      "source_sha256_crlf": "2834ae6f6e41b2b6cfb805cd565c2f9f35e342c34788abbc47c67d2e0dfd6064"
+    },
+    {
+      "file": "0218-kebab-owner-fixed-readonly-systemos-media.patch",
+      "bytes": 26009,
+      "sha256": "94813a097f57e6e6efb9c66485672b3d925dd8e512e310aec85bee0ec154dde9",
+      "source_sha256_crlf": "db1b3ebcef5fa34398758c74560c7bb31e5d45745dc05dc5dec06372032825bf"
+    },
+    {
+      "file": "0219-kebab-normal-cpu-memory-observations.patch",
+      "bytes": 2070,
+      "sha256": "112c350996861e1269b83e4eae321f33d3518cf2aef55f0d563f0552f3374a0d",
+      "source_sha256_crlf": "cd2f03207a97faa7212411ba6cb331671dc4cae9908425d0f33d113772def36a"
+    },
+    {
+      "file": "0220-kebab-explicit-local-timer-qualification.patch",
+      "bytes": 3604,
+      "sha256": "477f503574a87c4ebaea799516bf6dee635cd701ac1ea9b7fbab2b3888141475",
+      "source_sha256_crlf": "b4953f9cacc74acf4422351226c0583fd84ed0159192f85ebdb3c37c09975d3f"
+    },
+    {
+      "file": "0221-kebab-optin-low-dma-aperture.patch",
+      "bytes": 5737,
+      "sha256": "27ed74b3c2541afef2763136a391e6f6263a3aaa6863bf29e96806a8dacf51a3",
+      "source_sha256_crlf": "1803ce854ed63d432e53a22dbb02be9eea48cf8befb3ec14005507190b50334d"
+    },
+    {
+      "file": "0222-kebab-owner-dsc-after-verified-mount.patch",
+      "bytes": 15570,
+      "sha256": "cc691c775ff995c6aaad0cefc19ef7e93b5ab7cc331f87e7df42cd5a8628a039",
+      "source_sha256_crlf": "9f90629231b82200f2c9801d6ee6b7ffd9ccd3786987072141b5f3ba3355c405"
+    },
+    {
+      "file": "0223-kebab-dsc-vfs-logical-file-size.patch",
+      "bytes": 543,
+      "sha256": "99d8b09a61fcd250448353340d8befc107b59fab52c3b89290ada216eaa715c5",
+      "source_sha256_crlf": "49a270c76011ffd9c987f00e054ffcea1e4e3666107e7fb5db08976c20557ee1"
+    },
+    {
+      "file": "0224-kebab-dsc-exec-target-task.patch",
+      "bytes": 4051,
+      "sha256": "37880fd4de0430f6d23ff3d779e056b4c914fcfd8705fcbdd22bc71f9dd1ada6",
+      "source_sha256_crlf": "f1a2f874292d1897e476615874b5551a058c63cc2ea099d1bafe843d0cd8f8e9"
+    },
+    {
+      "file": "0225-kebab-complete-original-os-owner-verification.patch",
+      "bytes": 17668,
+      "sha256": "4ece1aac4483f8f332d110560594159b5929d70f29fb34192db3a605e0837b27",
+      "source_sha256_crlf": "11450bf2a865f46e6bb5d8ad4dee8e4c60aaa57f68ae93f59a0d94df5120fb88"
+    },
+    {
+      "file": "0226-kebab-original-dsc-codedirectory-registration.patch",
+      "bytes": 3524,
+      "sha256": "f3ca0d4020701e0f8e9ae7450b4fcc8bda5e33917a35e69e5a7adbfc40795d1f",
+      "source_sha256_crlf": "03b7c6308803a31f76c9aa1526a9558591fc635247bc98e513e5daa915efb637"
+    },
+    {
+      "file": "0227-kebab-owner-os-subtree-diagnostics.patch",
+      "bytes": 1634,
+      "sha256": "0eb3b9d405a49856c0710bb1b8a5b30aaef2a6a5fc52158ddbb628a794ad8038",
+      "source_sha256_crlf": "29187b2f6c49921b067296da98280e651c5344ba7812931a6c8650ae4e914dc4"
+    },
+    {
+      "file": "0228-kebab-independent-provisioning-metadata-anchor.patch",
+      "bytes": 3372,
+      "sha256": "3a1c2ca0a050f3dd23fb7bd806a8e1260ba0cbffa0daf852a04023be0697f147",
+      "source_sha256_crlf": "fb0710aa64f5de9ec090a316a80f95757bfbf064940d4cc5dbd39cf15fe8c1d6"
+    },
+    {
+      "file": "0229-kebab-pid1-unhandled-user-abort-diagnostics.patch",
+      "bytes": 1254,
+      "sha256": "acf6aa903bccc1ab73bb7700fc1cbc27cb98734695bd8cf5b54985f497d1c2db",
+      "source_sha256_crlf": "eee2d43a97eedb00adb6f23aae59454a3df6016d6dd45646f4725d4a07bec696"
+    },
+    {
+      "file": "0230-kebab-dsc-zero-slide-chain-rebasing.patch",
+      "bytes": 2457,
+      "sha256": "c80b92508c727d3fd8e5e9db228abde75572d3423f82668ed015d88fde8182b7",
+      "source_sha256_crlf": "d17919ed8433028181b7c0e4e6d17db9e0ff64525670c7be63d3ed36d72891bb"
+    },
+    {
+      "file": "0231-kebab-explicit-region-slide-and-rollback.patch",
+      "bytes": 5523,
+      "sha256": "55d577611151cf482167fe46e3e11480b0ab8f7ffd5f0a3838239486791199e9",
+      "source_sha256_crlf": "c9b715a9feae5d085e7781f3d6f08b286f098adf47384f99eee6b65c3c5a4e68"
+    },
+    {
+      "file": "0232-kebab-original-dyld-dynamic-config.patch",
+      "bytes": 7120,
+      "sha256": "08eda629c22404baf577245e803431fafe681c0f8053b9abe41dc12a7e5c948b",
+      "source_sha256_crlf": "1947ab213e39e033594d43471b046dff8d84ffe285160fd7b0135d5c1fb9f925"
+    },
+    {
+      "file": "0233-kebab-reject-unsupported-protected-storage-io.patch",
+      "bytes": 3405,
+      "sha256": "57a81e5bbdda44d84e8c5acb16fa4338ee30fffbe39dfb8109cc6a3be48eef77",
+      "source_sha256_crlf": "c62cd348cb5f2a946ac86af20efde162362c31db71bed0ff18353b765bad5887"
+    },
+    {
+      "file": "0234-kebab-enable-native-bindfs.patch",
+      "bytes": 1207,
+      "sha256": "4b4f32dcd6b7dbb804196f79f1cec6ead74a67f21d2f160bb8857e4b180c50a0",
+      "source_sha256_crlf": "13ae92d8fc40ec024afd01d25f9f1e5e2ab738bf23f3daa6baf26d3210e88d8e"
+    },
+    {
+      "file": "0235-kebab-explicit-development-fast-verification.patch",
+      "bytes": 7262,
+      "sha256": "a15365ef40801b96da27b9a33525b59d83ed3727b25a9affc08ee733a5581ebf",
+      "source_sha256_crlf": "349f00b5313ef62948c787fa2c0b8d6e0d866db49225487075947a222fc12266"
+    },
+    {
+      "file": "0236-kebab-fixed-original-preboot-firmware-provisioning.patch",
+      "bytes": 24096,
+      "sha256": "e0d236da83aa33089855b83f8703b519bccedea0085d3c962e5b7336be35b22b",
+      "source_sha256_crlf": "050c9270afa4c751aa54ace9cebe7633f914cb4e93a1afb9eb6bc1f3c2b306a1"
+    },
+    {
+      "file": "0237-kebab-independent-hardware-data-root-prerequisite.patch",
+      "bytes": 16601,
+      "sha256": "7f47ea6955163e9adea247f2f343d1996a37475bf010397463a130be61530720",
+      "source_sha256_crlf": "2e2cc71a473068fc8a765137b8cdb2cb139915c985fcd5ba2edffb5b245fe12c"
+    },
+    {
+      "file": "0238-kebab-defer-generic-qsee-for-data-root-client.patch",
+      "bytes": 616,
+      "sha256": "7a7380b94dc947825b55f88ee2e8492db25cc1036a12cc04695852797a5fc33d",
+      "source_sha256_crlf": "0e1ac3e8db203e7d1dc4427c0825dff1a391b0fc3ca51c2ec168d700777a133b"
+    },
+    {
+      "file": "0239-kebab-private-file-keybag-and-xts-proof.patch",
+      "bytes": 30737,
+      "sha256": "5540ea42d4e85dabbf4cab235be8406452375b3e19d3408cf895779c63cf0096",
+      "source_sha256_crlf": "6ecd1d8af263481b5232d07839f0c1238dd1055e377199318357024674f4d762"
+    },
+    {
+      "file": "0240-kebab-opt-in-raw32-cpx-io.patch",
+      "bytes": 19833,
+      "sha256": "549601e0c28bfbfefd5bf41e688dfdaf967079f3b94395563cd612d254ddd402",
+      "source_sha256_crlf": "5a6384b420f3b39af2eee6c533a528a34d32c050163922dedc566cd51d603938"
+    },
+    {
+      "file": "0241-kebab-fixed-ciphertext-cpx-rewrite-proof.patch",
+      "bytes": 9680,
+      "sha256": "0f88d3b9e39c5ca3b24a7b3cbc0559128214c34ded66509b65d86f1272ae2d69",
+      "source_sha256_crlf": "52724edf7fea4e968d37cfb45584c3f19d99b90c0b8b793f2749928689c56e08"
+    },
+    {
+      "file": "0242-kebab-separate-filesystem-and-raw-proof-write-policy.patch",
+      "bytes": 656,
+      "sha256": "4a02f896179fec494ce9259f9ea388fe8dbca5e6ecc33361fa2f70b843167c83",
+      "source_sha256_crlf": "60a5988cad0237f6fc33d83fa7705144d1e4307cd49dc758a5b71386920a7a45"
+    },
+    {
+      "file": "0243-kebab-independent-volume-metadata-key-envelope.patch",
+      "bytes": 9140,
+      "sha256": "d60146103256bbeb4fa5794ca2d7e9a2de77766af9ddb9d3a0e3d41c5b0979dd",
+      "source_sha256_crlf": "daed5277ac82f018d989010ca9bb6df1a71495fb135c70209eb92b16ae6cebbd"
+    },
+    {
+      "file": "0244-kebab-native-aks-filesystem-resource-provider.patch",
+      "bytes": 10312,
+      "sha256": "ec21ca7915636377fb8f3712ddf6a14cc54699c404f452c1f92603e329539f7f",
+      "source_sha256_crlf": "928d60f109e16a486233372962a843aa3d27f1aa5a314487d5e8428ba9743169"
+    },
+    {
+      "file": "0245-kebab-original-apfs-formatter-readonly-help-task.patch",
+      "bytes": 6013,
+      "sha256": "ceaa8c6bbd0faf20feb6f53bb578e586a38ba4b34e6603f86df28bca099c9e62",
+      "source_sha256_crlf": "b6c31e5b2ba0198c204adfaf7341a10ed315e87c47799de06fc2ffc44c5259df"
+    },
+    {
+      "file": "0246-kebab-hardware-root-volume-vek-envelope.patch",
+      "bytes": 7828,
+      "sha256": "bc174f43b030c4a0eaad4443bc72948b6f12a63385a497535f45325e99dea609",
+      "source_sha256_crlf": "437c28049c5ea9c41b2790af1c42c5068bba51296bc9210a50993c5a119223c2"
+    },
+    {
+      "file": "0247-kebab-native-filevault-resource-routing.patch",
+      "bytes": 9272,
+      "sha256": "eae67ad03b8ffd9b75ef58c77d208e52722050f77628794a4a785f0def21606a",
+      "source_sha256_crlf": "8d209ef30efaed7dda6f1c856e0ed421de011b92ac1842f895a3a658ab4d0fff"
+    },
+    {
+      "file": "0248-kebab-authenticated-opaque-cpx-vek-handles.patch",
+      "bytes": 13694,
+      "sha256": "5e6713aec5fa66839d2bbb28ce55c97c8e647a1e2cfb1e2c496e4682f5c00563",
+      "source_sha256_crlf": "6110cb4e11c747fe056d9304497a76b93f77127f77e4143a23ba8320fbe10527"
+    },
+    {
+      "file": "0249-kebab-filevault-authenticated-wrapped-vek-output.patch",
+      "bytes": 14620,
+      "sha256": "2b2e02eb2d8e185eb5dacb176e4fb4e2010982d07384f12f823d0d322b9bcca1",
+      "source_sha256_crlf": "a323a2c1d85ca19dfa690483d68b36661b8453e303564b015f941f1e33510709"
+    },
+    {
+      "file": "0250-kebab-native-apfs-metadata-create-contract.patch",
+      "bytes": 9048,
+      "sha256": "138c28a4ba5f69b8dab271a0da751efeaaa0c0cdf1f8cf8267c82c26ed6e4dcf",
+      "source_sha256_crlf": "435709c49eb1e3201629fec838e39003d9c3faac14dba1bd100998f97ec2e9ec"
+    },
+    {
+      "file": "0251-kebab-persistent-hardware-root-device-classbag.patch",
+      "bytes": 14775,
+      "sha256": "a123b190d659dd12d668f9d54fe66ffb29df48f0724d69ced3838b13f16ebb0c",
+      "source_sha256_crlf": "e816d8ea8be5d43ff31bd222618ef75365fb8a5c18f77c3d12e08b80a55c59c5"
+    },
+    {
+      "file": "0252-kebab-bounded-filevault-parameter-prefix.patch",
+      "bytes": 810,
+      "sha256": "40b440cdc696efed4a4937d05e89c967769dcfc09ff4939e4bc0df1f74ce23a7",
+      "source_sha256_crlf": "34616cd9fd73589d856bc67a34809b030d9ef771b793c09929ff1e285000d290"
+    },
+    {
+      "file": "0253-kebab-authenticated-volume-class-state-controls.patch",
+      "bytes": 14768,
+      "sha256": "f9e77c4f43c5cee0b33051c414791f7e22fe87397f22c55e8a782ab829d8a755",
+      "source_sha256_crlf": "a1f91d95789761c9f40c7c18ec6c1d0163358a0b2bf9c2c84365330958ab70f0"
+    },
+    {
+      "file": "0254-kebab-loaded-apfs-class-file-metadata-cpx-services.patch",
+      "bytes": 28175,
+      "sha256": "a483e06a13e43a154184b71bcf2cd0032d175cc382edb88cdb7684560dc62286",
+      "source_sha256_crlf": "7fe5df96271ba6e2f749d65560304c698d2dac3408b2756652dfeba0c0914590"
+    },
+    {
+      "file": "0255-kebab-live-signed-data-formatter-bootstrap.patch",
+      "bytes": 17866,
+      "sha256": "b0f648a698a0a3d4400e80ce971807c3495dce6be27fd31f6235622838556462",
+      "source_sha256_crlf": "4fdae0e2f378c566b8fe8a3876653eaca3eaf010fed4d1d008b71654938223aa"
+    },
+    {
+      "file": "0256-kebab-existing-container-encrypted-data-add.patch",
+      "bytes": 6283,
+      "sha256": "7bf30c45c58f0ba0157cea906e5507a1574375b718b705b462809420e64bb7e8",
+      "source_sha256_crlf": "512399dd8d02ba4ded4cb4899be156af88e680ec3bd7c7bc689335c98a0dae3e"
+    },
+    {
+      "file": "0257-kebab-cold-original-encrypted-data-readonly-mount.patch",
+      "bytes": 8918,
+      "sha256": "8ff7457af5124a19784eb3b8f6770982948aff6d4d6457f7aa9f54a22c1d7198",
+      "source_sha256_crlf": "12b44009e7da2b1d9999bb55715e539e2ae6c68529156d34e4185c2c6783d736"
+    },
+    {
+      "file": "0258-kebab-observe-real-apfs-cpx-request-metadata.patch",
+      "bytes": 1420,
+      "sha256": "ec86be9937c37e23419044721dbfcfd46ae4d8100ee2ea7413e6a51783339cad",
+      "source_sha256_crlf": "b4fa92286ad08645e9093062e9ed64fd4d8e24a6c776703d5a06b8531df84f66"
+    },
+    {
+      "file": "0259-kebab-original-apfs-synthetic-offset-cpx-io.patch",
+      "bytes": 1047,
+      "sha256": "4f0a85edb32ef638f3e8ab22d73355b11a87b47bf14ff2c2aafd59b69f7709aa",
+      "source_sha256_crlf": "8a8559ad2350f9d3136d195c0211635c27f05980d315bde78472c5a04113f281"
+    },
+    {
+      "file": "0260-kebab-native-data-factory-class-activation.patch",
+      "bytes": 3196,
+      "sha256": "6bc75f1b87ead1197a1a20ab78be49ee82b3ef68d72721f080067cb47e83e8f9",
+      "source_sha256_crlf": "6f162e2a547baecd19112c4bb710ce76c7e0b869803361bbe2b8bfd6b8c2028f"
+    },
+    {
+      "file": "0261-kebab-real-protected-data-file-write-cold-probes.patch",
+      "bytes": 13715,
+      "sha256": "476a99cbf6387175594eb4fa290f07e75dbafa0aeadbca26078a076cb672e9ee",
+      "source_sha256_crlf": "853659130bfedaa2ea06725a89a16fabe4583cbc23e7c06ebbd02a4534db59f3"
+    },
+    {
+      "file": "0262-kebab-preserve-content-protection-data-mount-update.patch",
+      "bytes": 1607,
+      "sha256": "5df79046365e0864f39e342519ed307797c43a10c5bab7ef72d9277e2baa37ee",
+      "source_sha256_crlf": "3c60ca2579a1bfb9dc99bc0be727706708938fee71fd1fcc25e66c9d749b79c5"
+    },
+    {
+      "file": "0263-kebab-original-readonly-data-fsck-task.patch",
+      "bytes": 9012,
+      "sha256": "39269db2d8a9931764bb22ad38519666759ef4a13631a6ee4d99cf04bb320959",
+      "source_sha256_crlf": "a7391432b20523bef9c75ce16654eee89da3f5375b7b1e2d9dc7020ff638ddab"
+    },
+    {
+      "file": "0264-kebab-verified-original-os-build-before-cp-keys.patch",
+      "bytes": 3389,
+      "sha256": "5cb5df2300adc57137f7ea233cdf363a24de7abb3fec9f6ccbee33ec262de77e",
+      "source_sha256_crlf": "f02d3383c8e803abfdfc71b2a64df4d548aa06d61241938826c7f19d0a8bf1b4"
+    },
+    {
+      "file": "0265-kebab-real-apfs-class-rewrap-data-files.patch",
+      "bytes": 10741,
+      "sha256": "f04f7407fa1014b82ccffed6a511535ea1b0843f6c46b51172f4e93d2abd662c",
+      "source_sha256_crlf": "8606f0029a8465201ad643dc708111d86f78a6b5c55ed64476ace80671794276"
+    },
+    {
+      "file": "0266-kebab-original-apfs-rewrap-target-crypto-identity.patch",
+      "bytes": 1543,
+      "sha256": "12353e9b6a86c89bc4db8cf8d59c1a9c417ca5de005322468e8bb795260d541c",
+      "source_sha256_crlf": "3c600e3638b840f26e4ade156819131ba6c3bf456f6aa939693e8f877922d8ab"
+    },
+    {
+      "file": "0267-kebab-live-encrypted-data-original-userland-handoff.patch",
+      "bytes": 6093,
+      "sha256": "508ffa9063a36c5d48fa27727f2b088a6631ab445d03cf6838cf714b91af9921",
+      "source_sha256_crlf": "6ddd230fbc70ac6f8f7f0a5d90d7bfb2783712d10b469179a2cf92bc55c8df1a"
+    },
+    {
+      "file": "0268-kebab-recreate-verified-owned-data-proofs-after-os-init.patch",
+      "bytes": 7992,
+      "sha256": "8d8f076bdce0af3cf0b3a18bedd8c5617b96d17e4ba4d025523ed94d5fd234f4",
+      "source_sha256_crlf": "893f9abc3e3903db92fca12af82f51446710d3ef31e6dd770a696bfda426a496"
+    },
+    {
+      "file": "0269-kebab-original-data-template-restore.patch",
+      "bytes": 5143542,
+      "sha256": "b86bc2e8d675ca9865bcd64244ebf163aa44298b25a2bd1d864d6e335bdca0b0",
+      "source_sha256_crlf": "ccb740d71e8786af19561c387dfe9882857f0a628d746153b8157ed082cc9d01"
+    },
+    {
+      "file": "0270-kebab-hardware-bag-native-user-client.patch",
+      "bytes": 10677,
+      "sha256": "93fc2c3214baf8c7496ce139a60fb5ac39c849a4897a66b293b15a188933b586",
+      "source_sha256_crlf": "373b2e5f473aecd0a649125b3ad2e7597617d001719d4cbac6df8f02dee16bb1"
+    },
+    {
+      "file": "0271-kebab-authenticated-systembag-volume-cookie.patch",
+      "bytes": 5973,
+      "sha256": "2a52fec5ff571a85207ceb300aafced5ddc4a6fb524b5677b7cf15c35fd20b39",
+      "source_sha256_crlf": "33a7108f293544f97028be82b39b687584fb1ffb8169915f96e89565ffd5349e"
+    },
+    {
+      "file": "0272-kebab-real-systembag-disk-initialization.patch",
+      "bytes": 6817,
+      "sha256": "83aeceaa37f295d4839e1c79da95d25400fc16f6a2131f3b3eb0e1c18a65aaba",
+      "source_sha256_crlf": "2d059750f3a38ff0f63a13204c87e34ad2c5c387cbc5897ae4048f8561879a5f"
+    },
+    {
+      "file": "0273-kebab-watchdog-breakpoint-rtc-observation.patch",
+      "bytes": 3098,
+      "sha256": "df17f59283585fbf9ac4b978666033911160b3b12d4b5c1c01f7bccf5ef359eb",
+      "source_sha256_crlf": "b126e218d4c55388f4e77f2e242e613f4bf9ef0c368b7f8b5ae6e7c60bb2997d"
+    },
+    {
+      "file": "0274-kebab-pmic-rtc-calendar-persistent-offset.patch",
+      "bytes": 15745,
+      "sha256": "9f0e9ab1b58510a37522c6cad81f3a979e427942ed82e5c0a37b07664938fcc1",
+      "source_sha256_crlf": "8f3f9d6a5fbc4b16a47ee80307dbc9f74d782c2c18c6d77b466cefd3cc745ac3"
+    },
+    {
+      "file": "0275-kebab-original-watchdog-software-deadline-backend.patch",
+      "bytes": 11662,
+      "sha256": "926202bc8d9358c08df667a1af2a126e23f1071da9de23d34fb42f3173e6ec7d",
+      "source_sha256_crlf": "9b2ca34579f02cf0df69bea67cc1e3034bb44983f9efaaa6a96be4b06ddc79c1"
+    },
+    {
+      "file": "0276-kebab-watchdog-runtime-call-exit-observation.patch",
+      "bytes": 4379,
+      "sha256": "d4b8f7860dd2ae68c4470ac68fa0abfcfc796b1c95cb1720322719adcd229c73",
+      "source_sha256_crlf": "d192d1940432f0e771e388845993b62a7ee9e31c6f15f3b30808587b2f6a2656"
+    },
+    {
+      "file": "0277-kebab-critical-watchdog-user-backtrace.patch",
+      "bytes": 1446,
+      "sha256": "c648a4dba04e153a602e605b83743fae749699e346cd67444d951aee8a8a5418",
+      "source_sha256_crlf": "5db55d70d42b52de45ddaa13cf92d40e0b3f38d332a562ff6acc29fa50dc980c"
+    },
+    {
+      "file": "0278-kebab-observed-primary-pmic-boot-stage-service.patch",
+      "bytes": 3384,
+      "sha256": "4b6bcd68779edf8381991908e0e198acce40f35db231b49d65ffb503cc8b1735",
+      "source_sha256_crlf": "f7cdfe09a1a4cfca3f2613ab69b54ad594b39c5a81a20843f23ad2e1d880252f"
+    },
+    {
+      "file": "0279-kebab-defaults-real-match-resource-lifecycle-trace.patch",
+      "bytes": 5724,
+      "sha256": "429b03d949af70431cb259489164766483e9b4bd932ddce191486bc26c50422b",
+      "source_sha256_crlf": "0dd715e790a7f0ccafb4e22dd94bc246bb7bb53db6f66b883efcd2cf9345cdde"
+    },
+    {
+      "file": "0280-kebab-live-image4-hardware-nonce-and-data-restore.patch",
+      "bytes": 6169,
+      "sha256": "c3f03c70c3ef4e9bda7ebb6bc85ee762a8f62510493aa1874310f3d0f117dc89",
+      "source_sha256_crlf": "0e3ce94484b11c8027bdf326b40b14d952207471d64d5a17a6fa3fdf9e3bb7d2"
+    },
+    {
+      "file": "0281-kebab-native-nvram-encrypted-data-banks-lifecycle.patch",
+      "bytes": 12381,
+      "sha256": "aa316bc6976563744ce8d2b4b6636ef2d949de037f11c2e010728fc22cb626f6",
+      "source_sha256_crlf": "7e21db390579954e9fada0d17abe5445253ea845c4c7875eb96a03d3cf4e7d83"
+    },
+    {
+      "file": "0282-kebab-adopt-existing-native-nvram-proxy-before-publication.patch",
+      "bytes": 5976,
+      "sha256": "772d0d1aa7ed470e060c384cc72a9bd5ef7d0065dbc2481a1e738406fcc7a353",
+      "source_sha256_crlf": "fb9c5fae2b66ccfd2e23abd45c5a8024598cac107630b23c0dcf98b9265f9a80"
+    },
+    {
+      "file": "0283-kebab-native-nvram-adoption-precondition-evidence.patch",
+      "bytes": 1673,
+      "sha256": "fe63e42232320c13b406b56007ab1b88a078377c4a451ae8986161ed87ca3dfa",
+      "source_sha256_crlf": "9a8b38bcda475526bf3f972e03bfa45dda2f99d50ea2ce39e47a33da62616cea"
+    },
+    {
+      "file": "0284-kebab-native-nvram-preserve-and-sync-accepted-early-writes.patch",
+      "bytes": 6118,
+      "sha256": "4800c70bd5c04c01addb812d18bdb7d96a1ab4908fb5d9078eb62dcf274edef0",
+      "source_sha256_crlf": "ee044a437aa3b111d75a591a825b294ce2c1a8c47ded93700bf00a41014b1a19"
+    },
+    {
+      "file": "0285-kebab-lock-safe-native-chrp-bootstrap-default.patch",
+      "bytes": 1321,
+      "sha256": "9d7362c77714064e8d33d1db95bfe564629251ef28f7ec89010677d194cbdc96",
+      "source_sha256_crlf": "e25bcbbb4fe2701213cfe82996e7e2675830f1c104e6a93cd27737b94dbee726"
+    },
+    {
+      "file": "0286-kebab-cryptex-real-async-queue-and-runtime-crash-evidence.patch",
+      "bytes": 5905,
+      "sha256": "4f9e8f4b3470ed658fd40b29df1b97bb76ab952ef9064e5ab8fd0d6f099f38b2",
+      "source_sha256_crlf": "ccebdd30c9be9c8225196e9bbf02db6aa6cfcacd96c6e1147d353743e902987c"
+    },
+    {
+      "file": "0287-kebab-original-cryptex-library-ro-union.patch",
+      "bytes": 7910,
+      "sha256": "31234f4a2e0ccd48703885aed1ccfb8a57e5679b294a08b68d4b9f3e8036d7f8",
+      "source_sha256_crlf": "9cd42608119a1ac9a7702be0c81b45caa70e3dbe959170e2c06c11466fd03193"
+    },
+    {
+      "file": "0288-kebab-original-sandbox-open-service-evidence.patch",
+      "bytes": 948,
+      "sha256": "f6d4bcbb75de7b8736abe0fd597cced6e62b6d299a63d530f1a0fa7c5e22125a",
+      "source_sha256_crlf": "06e5410849e52050c23dbab2b778feecbab9fae9ff53e41c521bb1cd48bc5d68"
+    },
+    {
+      "file": "0289-kebab-real-platform-watchdog-sandbox-contract.patch",
+      "bytes": 3970,
+      "sha256": "97b7205101388f2fe6310dd61496a69d5702488569ad179a79cadbf8d53d4b63",
+      "source_sha256_crlf": "0126ab8ffa211f751abc51e6e603d40f82cf46d19d86604d48a99f3759230991"
+    },
+    {
+      "file": "0290-kebab-complete-daemon-lifecycle-evidence.patch",
+      "bytes": 4296,
+      "sha256": "0826ed7ef1f0ba913dc720f43a89ab31b4ef58419d98bf35186607d72213d150",
+      "source_sha256_crlf": "23820a035303fbdaacda3ee6830128ca1938d9d2dea2dc4e9525ebed174e79c3"
+    },
+    {
+      "file": "0291-kebab-real-aks-notification-state.patch",
+      "bytes": 3382,
+      "sha256": "50305f137c8e98790e2ec12ed677a9a5d03a60038a76b133b99ade76fa589ba2",
+      "source_sha256_crlf": "67914525a82d05a8b6b99e9b1fb1ece0e3e3a077ff0d73f394a7714dcebdb1fb"
+    },
+    {
+      "file": "0292-kebab-readonly-bluetooth-firmware-loader.patch",
+      "bytes": 14312,
+      "sha256": "ebf190f561eaa8c08368b6f34944c7b988c70b7e92cd6da18ade26d833af3d3d",
+      "source_sha256_crlf": "008c84d06d720c5c1fc1d11e0d98d44bc69bca92f359ae9bfc0e86875ba4742d"
+    },
+    {
+      "file": "0293-kebab-bluetooth-vfat-layout-evidence.patch",
+      "bytes": 1201,
+      "sha256": "dd96adc71e5b713dbac2f4e6f1c83358f873e99af31c42ac0f01cfaed07fbb87",
+      "source_sha256_crlf": "7867c4341c6e18661c707a31d2af1d4b690d4997e34c149c94a5c768c1cd6a7f"
+    },
+    {
+      "file": "0294-kebab-fat-logical-geometry-resident-read-bounds.patch",
+      "bytes": 3100,
+      "sha256": "8e9adc4d3f2b3c19019e29137105ae6c9b3290df8ca07781ca06632814a5dde0",
+      "source_sha256_crlf": "e37a77b8ae36f5a56dcaf9ddc60aa767a1b23ae009c0f6faaa95e1993a135a12"
+    },
+    {
+      "file": "0295-kebab-fat-ascii-lookup-and-firmware-namespace.patch",
+      "bytes": 3050,
+      "sha256": "60b732158c4385b4aa433cca0d9153cd14589e4689c5dceeb3db834602d75bb5",
+      "source_sha256_crlf": "0048d0c5bd94f0f98e05608a298df34d13c466d4dc498135303b3c0a0cf3fd5e"
+    },
+    {
+      "file": "0296-kebab-bounded-firmware-directory-evidence.patch",
+      "bytes": 1155,
+      "sha256": "dfa3ef916f8967b4538af7fb9e56cbc5029f7cdb2e4be34634a272213b7e91b5",
+      "source_sha256_crlf": "7a71f72189d23bdfb6294a031c37b509366ca3d40361f3be189d53c697f099a8"
+    },
+    {
+      "file": "0297-kebab-validated-fixed-firmware-long-names.patch",
+      "bytes": 3010,
+      "sha256": "e08d13770dc3cf60dfee7613358e7b060989b278be4075bc4c15e56204195519",
+      "source_sha256_crlf": "6fe9d64f51d6ca005dad96bfa754433df5617de38b9df07f4f32150395da62d9"
+    },
+    {
+      "file": "0298-kebab-se6-bluetooth-hardware-backend.patch",
+      "bytes": 7482,
+      "sha256": "bc1170d905536d0b13c76ee4bc6aef6107904e2c3d3976053891b844d44a01a1",
+      "source_sha256_crlf": "b5c38624c12693b84961c759d34b7d328b50c3bb149809bf274227e12a1e7ef7"
+    },
+    {
+      "file": "0299-kebab-se6-clock-votes-and-hwcg-lifecycle.patch",
+      "bytes": 7884,
+      "sha256": "d5c02fd11785702966039d7e5868631c94da9b8316c73443f4c1e365446f73d3",
+      "source_sha256_crlf": "0bd850021642a0145f00fca269681b2e9c1cc81626071815bbaf4c3b25e9a541"
+    },
+    {
+      "file": "0300-kebab-geni-fifo-depth-word-units.patch",
+      "bytes": 2464,
+      "sha256": "10c9a8e7f777e8caec4daef9f4329a03fd5652d0c51953f4ee80afcbf85fbf8e",
+      "source_sha256_crlf": "a43e752222d8556fec9efcb1c124a0352e205f93cb3a61f9608886566fba91be"
+    },
+    {
+      "file": "0301-kebab-se6-uart-byte-transport-loopback.patch",
+      "bytes": 16357,
+      "sha256": "5ec01af63e6c493266b4e25acec8655ad36d418e2cc884c7840375f244e48a87",
+      "source_sha256_crlf": "1e5daa9bb6e9c6a9a51e4dc93c0e27df25eb3647ff96110a17c93ce744df2798"
+    },
+    {
+      "file": "0302-kebab-lucid-fsm-active-parent-validation.patch",
+      "bytes": 942,
+      "sha256": "d14b96a8a44a92cefb636fa61b062bc8bca468172d5f744f97f12b5df43ffe45",
+      "source_sha256_crlf": "e91d0f7381e07f9cd6dff0ec9b1a646931d0cb6d7a338e16d4f9fd36d15fa3df"
+    },
+    {
+      "file": "0303-kebab-uart-preflight-and-empty-stop-contract.patch",
+      "bytes": 4024,
+      "sha256": "89440deff509079d32dd28cb7d3d6e7cddb6ff85bff1075f01902eda728611dc",
+      "source_sha256_crlf": "7db185a70e5155304b1dde74bbe6f4b7bbb75c88a47dcf2f3afea255281755f4"
+    },
+    {
+      "file": "0304-kebab-idle-uart-firmware-irq-gate-ownership.patch",
+      "bytes": 1716,
+      "sha256": "c668d3d8f264fb86575713878a2ef4207b6b19df87e71bbe0e34823cda699848",
+      "source_sha256_crlf": "f4da1f9ad0f6888c78e0f4583703b15e1b46f2842121c21fac12893c8c0e65a7"
+    },
+    {
+      "file": "0305-kebab-uart-restore-watermarks-before-irq-ack.patch",
+      "bytes": 1892,
+      "sha256": "a91ac4e8c366b1bf7a991f7b71a4bcaadaedefcb3a9a39679e6aea29f1475185",
+      "source_sha256_crlf": "ca6216aca25bb7697217de4c9cf5bb1e1f06ce65037be4eba6e309c0309cba42"
+    },
+    {
+      "file": "0306-kebab-uart-stop-completion-before-clock-gating.patch",
+      "bytes": 2117,
+      "sha256": "53b6dd19acca4745418678e0e024adf53403fc0c817ba640c1753df3c58165b2",
+      "source_sha256_crlf": "d19b7c5e0b0646286639ca142fb53405b4de12c4f93af65964d502df0155c908"
+    },
+    {
+      "file": "0307-kebab-uart-diagnostic-bsd-startup-lifecycle.patch",
+      "bytes": 1215,
+      "sha256": "41fa1621c03263524ca8d3051f52058d98ebfbfd80c35568a8b7c534a6ed7fd1",
+      "source_sha256_crlf": "e77f92dbd7608470cd217f11934cf58071de8bcbb5f583cf04308cc8827e1189"
+    },
+    {
+      "file": "0308-kebab-uart-cache-visible-last-mmio-trace.patch",
+      "bytes": 3727,
+      "sha256": "de9c6f9136d3c86b2142f4b52b5a37aa4cce0d50e84d000c6c2964fd55cfd0af",
+      "source_sha256_crlf": "18bbe5407b0bd667cc1044811792b2dde83e137263fa9b65d351cb8247a777fe"
+    },
+    {
+      "file": "0309-kebab-uart-one-time-hardware-initialization.patch",
+      "bytes": 5676,
+      "sha256": "c96848d2b17c47ef279dada6d734a12eceb7e29a4f0714cddb97bf07a93f0592",
+      "source_sha256_crlf": "7bb37187e10ad9f23d6c0c0a9aa5efb209a6691eb8a8449f65c491d0eb011fcd"
+    },
+    {
+      "file": "0310-kebab-bluetooth-power-resource-discovery.patch",
+      "bytes": 7989,
+      "sha256": "9166dd01f93f57cb1218370f0fb328100b894836aa3a997c77973e47fb830f25",
+      "source_sha256_crlf": "dc14263485943342c9b3a225a7dcff3b728e3377a0383a15b4833b48515e9a80"
+    },
+    {
+      "file": "0311-kebab-bluetooth-power-command-priority.patch",
+      "bytes": 882,
+      "sha256": "6e7f686036d2f5854c55fa5574c2e5d1e897a301aca82de3d7f219dc6ccebcaf",
+      "source_sha256_crlf": "882462c93891e43e88ac7fe98a040106a602e9d547f16edd6dcb68a37edf42f0"
+    },
+    {
+      "file": "0312-kebab-bluetooth-command-db-conflict-evidence.patch",
+      "bytes": 2460,
+      "sha256": "c359ecde47e38c254f4a6a42f85255f229debb38e819e290d95f324e0cfa5da4",
+      "source_sha256_crlf": "90e423d203f352801263303d2b29d8fc7d1d9a4750719eb71e7e16b1bf86b875"
+    },
+    {
+      "file": "0313-kebab-command-db-equivalent-resource-aliases.patch",
+      "bytes": 4148,
+      "sha256": "f93410d7619a97da294df9af58b0013f631e0a6a03be6c80682429a8da22204b",
+      "source_sha256_crlf": "d070ee3d8383ebd1af6d5b4eec1c7208d5c051593f5f1a95a70e9615e74d0da4"
+    },
+    {
+      "file": "0314-kebab-firmware-board-identity-and-shared-mutex.patch",
+      "bytes": 15003,
+      "sha256": "d889e0ff3cad590a50600bdfaaebee287a6b646b8c8cdc4f583ac1d1c637b21d",
+      "source_sha256_crlf": "dda9f9417b2f313d49f6c8b1b7cab043c3bf425ccf3eaaf54a84dbb4b4c55812"
+    },
+    {
+      "file": "0315-kebab-mobile-framebuffer-trace-contract.patch",
+      "bytes": 7780,
+      "sha256": "144f24ce89e9c65fe79d2c56675b4d5b95c0688b416af1f4680f4dfdcef54671",
+      "source_sha256_crlf": "c717b7d0ec66aa2ee9f8320949e39d6ef3e4925bc59d761decc0baa2d4889190"
+    },
+    {
+      "file": "0316-kebab-original-hid-registry-observation.patch",
+      "bytes": 1548,
+      "sha256": "9d170dbc93e4ac80dc3fdec1625e9d0c77dfe378ad57e98d1ef775f8b4bc1210",
+      "source_sha256_crlf": "30bfd8aeaa6dd849a5b524774f06c7b7f03674d34d29c01a731abbb81255a86e"
+    },
+    {
+      "file": "0317-kebab-original-hid-hardware-input.patch",
+      "bytes": 46856,
+      "sha256": "5307f95dbf4e3847d2f34994f894f4a04d21cffcd4d819bedfc87c34cb36d572",
+      "source_sha256_crlf": "cffa0e7307b1583cda3f026d1588dc27ae1c594555c57f8c4b66fb4984a6ced2"
+    },
+    {
+      "file": "0318-kebab-live-data-rtc-nvram-identity.patch",
+      "bytes": 5184,
+      "sha256": "8f79aa828ca6687ce507173822c4be516798b78e9cc6c2da17093b62e69e84e4",
+      "source_sha256_crlf": "808fde7d65f520698a99c61a5cca9e2b4581db7f6d8382b57849d1f7a45efc95"
+    },
+    {
+      "file": "0319-kebab-selected-hid-touch-startup.patch",
+      "bytes": 338,
+      "sha256": "28de5f3595d13c89043fad4e110316ad9f456db886edbf2af18f6dd3db7e7457",
+      "source_sha256_crlf": "df04799a7b60d49707a5205fb84bf2d262a6687effb2e157b8efa6b6524bc8d1"
+    },
+    {
+      "file": "0320-kebab-tcm-continued-read-framing.patch",
+      "bytes": 8826,
+      "sha256": "d3d5a1ece4c8a3c3c7fe19dce04a2504c8c90f81fcbf8dc300ee7c44bac90e36",
+      "source_sha256_crlf": "050f974be29e8a79971be022535875351d23eaf67a52d134adfcbefacc97e9bf"
+    },
+    {
+      "file": "0321-kebab-tcm-continued-command-write.patch",
+      "bytes": 1946,
+      "sha256": "9491f62eed4c793f554959f460ef05cce5b37e83963d951b88ad0f5c76483efb",
+      "source_sha256_crlf": "e80915c41dd6892363fb08eac092b1dcf92bec714fcdfccab8c7510399bab4de"
+    },
+    {
+      "file": "0322-kebab-fixed-backboardd-wait-observer.patch",
+      "bytes": 5873,
+      "sha256": "fd23ca0b2983cf55425e632f85dcdd69c9edb633956502a3cb5f7835538caa70",
+      "source_sha256_crlf": "8c498b9525aac08c67ffefcfb3f8f3b2a80e968a4239d02c555644ecb9ba6ec0"
+    },
+    {
+      "file": "0323-kebab-observe-backboardd-service-identity.patch",
+      "bytes": 2504,
+      "sha256": "61813207dc5974d2423f3e8793a55da5cee60e4b2347df79e2a0e78595cda0d8",
+      "source_sha256_crlf": "e521c85744f6de801f39c9e90e84d0984e7ecd0faf17e49c46062cdb40b663a8"
+    },
+    {
+      "file": "0324-kebab-backboardd-bounded-user-wait-sites.patch",
+      "bytes": 5955,
+      "sha256": "f9960f00627227824d9c61749c962f7de27124dc2137ba04d0bfb0056623f9ce",
+      "source_sha256_crlf": "07dc6676c64b02d70c0c3a84ae8f19b38758d36f743bd61ca4d6d163d5904049"
+    },
+    {
+      "file": "0325-kebab-original-display-area-float32-layout.patch",
+      "bytes": 3022,
+      "sha256": "8c29da8630591b6eaba73b9eba3677bf64793e6151e8ef1c276886ec5d9253e3",
+      "source_sha256_crlf": "4a5e29541e63acb80b92ad71538585920db67d19cba063daabbb9de7d2293863"
+    },
+    {
+      "file": "0326-kebab-observe-permitted-ui-sigkill-requests.patch",
+      "bytes": 1711,
+      "sha256": "2549529355cfcfd2b69bcba6255f5cec03708a50e3c8d2eb0c728066b6ea79bc",
+      "source_sha256_crlf": "13a6748006bb74f7995b27a5aa47ff07ded169b0c4a03d542f852ad7f6e7f69a"
+    },
+    {
+      "file": "0327-kebab-bound-permitted-ui-kill-sender-user-trace.patch",
+      "bytes": 1411,
+      "sha256": "81399bfc0410a3ba1e29fb867098c70a7a4dcbca334eb986087175e8552ddc47",
+      "source_sha256_crlf": "edc066478fc144633eaeb613c9c3ed31cbb1a5d01fc8dc84ea18c4bdfdc75d71"
+    },
+    {
+      "file": "0328-kebab-observe-current-sender-saved-link-register.patch",
+      "bytes": 1921,
+      "sha256": "7ee849211edd94e6b9ab0be593c784b17329e985e04a5c2c444ebe00aaf6b0d8",
+      "source_sha256_crlf": "1f50bf22ff3c551ac0bd08a443132db7bffad3e3bf97c3f2790119e070b979dc"
+    },
+    {
+      "file": "0329-kebab-observe-matched-fbs-mode-validity-failure.patch",
+      "bytes": 3170,
+      "sha256": "55545e4c2a270f7fd4230f5e845957903c2c98df3f63da6c9642f7bfa0a3c9c2",
+      "source_sha256_crlf": "dcd6bc896b4255ab442926f87efddfc285dce0550dda437208855cbbc7e4e980"
+    },
+    {
+      "file": "0330-kebab-fixed-springboard-preboard-wait-snapshots.patch",
+      "bytes": 7079,
+      "sha256": "52494c8465c8905bc753dafab43ae4bb03cb132edbf182c54be4c31cb3af402d",
+      "source_sha256_crlf": "dac742d27e34ef52fd34fdfc6e8854100047a9e23dfed7ef905dc3033c7289a1"
+    },
+    {
+      "file": "0331-kebab-bound-fixed-ui-user-caller-depth-to16.patch",
+      "bytes": 3123,
+      "sha256": "24a80a396a2b7e56929c62b31d01d3fd1aa87fa85a904ea489e33d630f47ba97",
+      "source_sha256_crlf": "2aef2b706fdeda64e4456252a01e014243b56fdce47bb520e121347ec36272d7"
+    },
+    {
+      "file": "0332-kebab-observe-fixed-original-data-migrator-waits.patch",
+      "bytes": 4110,
+      "sha256": "be6ab1091d89e161a9cb499e38349f319c3a77ff202e39dcaf7601ead6d43ca3",
+      "source_sha256_crlf": "2577af98cb69a8a615fdc512eec0ce6021518bed3d16ccb35063fd35d6f1b57d"
+    },
+    {
+      "file": "0333-kebab-report-authenticated-factory-device-state.patch",
+      "bytes": 5491,
+      "sha256": "f96fc83ae5c0e6babcfac3fc1965440ff0ed6d24d4568742c88f2671033a0b8f",
+      "source_sha256_crlf": "dfb382bc5c15a380cc9faf0ee6b644f72c91d0c65472b00a4aafe0ab9b739d89"
+    },
+    {
+      "file": "0334-kebab-separate-public-aks-state-from-administrative-operations.patch",
+      "bytes": 2932,
+      "sha256": "461a0902389836b1e646743f91c1ba95d2ebb503c365c27fdbe489a9d5f8d947",
+      "source_sha256_crlf": "9acac68948be39c0fa2f3b044bf93f49bc679c44f23e6dd65525256e6eda0a0a"
+    },
+    {
+      "file": "0335-kebab-observe-original-migration-plugin-wrapper.patch",
+      "bytes": 10245,
+      "sha256": "ec39eb8e47a4720fa281c391f10b4f3c80b730868bb780c45662f57b0d83f283",
+      "source_sha256_crlf": "aa7e6a1d3d08bfd7b2bc20a4eaa9b712d73fab8f64718d1469486553782128a1"
+    },
+    {
+      "file": "0336-kebab-observe-original-installation-coordinator-first-exit.patch",
+      "bytes": 856,
+      "sha256": "fa1a8e1fe6565a4f286d6e5e28184b88db027cdb62b525e2b2c119da4bf69a84",
+      "source_sha256_crlf": "54e69091c33282161a10e1180681beecc42defeef3fb3b07d7e6c30312f88c0f"
+    },
+    {
+      "file": "0337-kebab-observe-fixed-original-installer-directory-metadata.patch",
+      "bytes": 3955,
+      "sha256": "29af796a315abb7a41f8999f1ac29dd6739e80ef35e798721db76553b732b451",
+      "source_sha256_crlf": "831f478b2bd2b97bdfe447c2ab6560d09a5deb68a663550ba84479e98683f8f7"
+    },
+    {
+      "file": "0338-kebab-repair-invalid-installer-library-directory-metadata.patch",
+      "bytes": 3614,
+      "sha256": "fb34541c4df07230ffd2afb28bc62f93896e59970f28125cfc8a5e59da8d39a7",
+      "source_sha256_crlf": "874db3e7e815be353e8adb9f4846fe1bce44892135c617d78cf82366be112f3a"
+    },
+    {
+      "file": "0339-kebab-observe-fixed-original-installation-coordinator-waits.patch",
+      "bytes": 2605,
+      "sha256": "fe5f3086a7812b77270e5916abf69ca0df6bed0e6c6ae9bdb7a0c84725b7d4db",
+      "source_sha256_crlf": "f48ca480eaec39d83609125951ceabdc8c5eac3e67cbac29c55f420f7c572511"
+    },
+    {
+      "file": "0340-kebab-use-original-ios-local-identity-contract.patch",
+      "bytes": 1194,
+      "sha256": "249e0ba0c8262b3be2e15615c24c965cb474f640d910025cce6dd8850091aa00",
+      "source_sha256_crlf": "6ba3728837e557078bc619dfa439c050e707d76c666ae0a358a1b0c81c034007"
+    },
+    {
+      "file": "0341-kebab-drain-fixed-observer-records-outside-task-locks.patch",
+      "bytes": 1451,
+      "sha256": "d699f4fe8ee198e0f13e351e9ccfdf57a9f31ba7b4af436f6b3c6b90aa48825d",
+      "source_sha256_crlf": "2f28514f652f4cbf899ad90867276bdb3a2ef2826724048358bb2f0cc00291a3"
+    },
+    {
+      "file": "0342-kebab-diagnose-cold-protected-file-failures-without-changing-checks.patch",
+      "bytes": 4656,
+      "sha256": "7dbce84722c0e44fd2edbb0f17cfded99129ad617b3b87bf2f0415a42a471c16",
+      "source_sha256_crlf": "0f4229a5f4384c3fd11e389778b691b7f004b447c02f07b2f0d6d7abd03cae6f"
+    },
+    {
+      "file": "0343-kebab-restore-only-fully-proven-private-class-D-fixture.patch",
+      "bytes": 3851,
+      "sha256": "e5fa30041fcf263c6f4ae95c0eb3bca6788b7bdfac834fdc61db0812d19b8035",
+      "source_sha256_crlf": "d789b46aa977768da0c3d8500b7ce3f7019ef814658e44b185974c1e0f8e81a2"
+    },
+    {
+      "file": "0344-kebab-preserve-protected-install-receipt-across-native-class-upgrade.patch",
+      "bytes": 3675,
+      "sha256": "70cd5d2594013ba0fb4c7d92918914b17b399145f12519cad22a9345f5e83390",
+      "source_sha256_crlf": "e1282934d8530f85c5eda7dacd1b3032dc9ae32780dae4cd24b7665369314962"
+    },
+    {
+      "file": "0345-kebab-observe-fixed-original-locationd-receiver-waits.patch",
+      "bytes": 2790,
+      "sha256": "53cb27f5193b6447a9cc85a4ba84c328a6d0a3bd719040726e85607bb454ace7",
+      "source_sha256_crlf": "8a95343135a3ab8faa6ed508d640d54d3f058947a33080889b3565effaf156e8"
+    },
+    {
+      "file": "0346-kebab-observe-original-locationd-database-io-results.patch",
+      "bytes": 8511,
+      "sha256": "e5f30f7139370c12dbd0f8b461a1b4aba8c31babba8e7c35b8b6242cb85b4996",
+      "source_sha256_crlf": "374eaf29add998015c1f2a13148eaefe6d286b66e058535a13d89e42081e6e99"
+    },
+    {
+      "file": "0347-kebab-observe-original-locationd-read-write-errors.patch",
+      "bytes": 2182,
+      "sha256": "3e32ac921d765784135ed5e8c609e4e6e8e59d6d607310e5f9bfdb0950599672",
+      "source_sha256_crlf": "0d5360e61ac7fe858f34b043f055b168e3172872dcf861246010a9c2c3cd81ff"
+    },
+    {
+      "file": "0348-kebab-qualify-classB-crypto-and-original-wrap-metadata.patch",
+      "bytes": 29389,
+      "sha256": "fb4b74532a56c192d6619b09ad09f272356b694146666a8bbf6e055e4d389a1f",
+      "source_sha256_crlf": "aa7b250145c53e4e38df3b73b14c8fd6e44708076382371e3611397fcc802429"
+    },
+    {
+      "file": "0349-kebab-connect-hardware-backed-keychain-cd-wrap.patch",
+      "bytes": 9697,
+      "sha256": "6c7cf815ddd0a909302f96931d6690298b9c77568ea1e8e170900c758d14ca8d",
+      "source_sha256_crlf": "81ad45620e0d7334c35ce9a84ce4e6be4f12f960e25e272b30bd8e2d83650cbe"
+    },
+    {
+      "file": "0350-kebab-connect-protected-unless-open-and-device-lock.patch",
+      "bytes": 39876,
+      "sha256": "d31ed31a5a84decbda9f5e524431b9d3cce2afd9f8cb3473b3f75f8a3c6e366e",
+      "source_sha256_crlf": "2f139a8cf1be95b446913f4c54bdc414fc5bc44622e15647fa73ed5f214bf884"
+    },
+    {
+      "file": "0351-kebab-keep-class-b-file-keys-out-of-apfs-cpx-caches.patch",
+      "bytes": 9806,
+      "sha256": "689c2786a949965dd005ed6128f92fcc241776c00e97fa37424161cddcb68c4b",
+      "source_sha256_crlf": "37ccafa91de3bb6397161c23993d7db58a9926533c56b80c062ab5c9f5b05a19"
+    },
+    {
+      "file": "0352-kebab-connect-complete-protection-file-keys.patch",
+      "bytes": 20876,
+      "sha256": "832ffe791833c7c217758471b0a9ac8b9641d78a47b9fb76bbeac4b321acf59c",
+      "source_sha256_crlf": "93ec7327f10fb125fab95a59d2d2776272ea6714ecf5130672cf215d4a4c4890"
+    },
+    {
+      "file": "0353-kebab-observe-fixed-mach-message-receivers.patch",
+      "bytes": 5281,
+      "sha256": "3abebed4e0ce7f83d7ea654e2e13a008c539b03c5ed48ce19a6e982b40abddf3",
+      "source_sha256_crlf": "e23c6316ed7eea69b33f826e23b5d5c8be0168ce71bb00a68097351dadac96d6"
+    },
+    {
+      "file": "0354-kebab-observe-sync-wait-ports-with-bounded-log-lines.patch",
+      "bytes": 2079,
+      "sha256": "1963abe5a9d77c9b65721215ef036711efed0369d83a62a191df1bf19bdaf931",
+      "source_sha256_crlf": "bea8b7fcdb6e0390bd61a314b80b4b5ef39df83e0498c7e980eedc4b23981aa7"
+    },
+    {
+      "file": "0355-kebab-observe-bounded-ipc-port-destination-state.patch",
+      "bytes": 4554,
+      "sha256": "45a9a8611fa96b6d07737ff2a46bb2254397ad10a8addc9d1d09e7c7f609b8a7",
+      "source_sha256_crlf": "49380b3844fe24dcc9e2585cbc9519153398ddacaa57faf9ef4c24fb1c626a27"
+    },
+    {
+      "file": "0356-kebab-observe-bounded-original-ipc-service-labels.patch",
+      "bytes": 2758,
+      "sha256": "01d203d56b036ffefccb3e22ebfcf112310582ee06ec382e1eb443e299b8f674",
+      "source_sha256_crlf": "e45ee196e937a2b01d76267d9ca59d5e0bfb6cff2582d5c0612b024e954358c3"
+    },
+    {
+      "file": "0357-kebab-observe-original-fairplay-syscall-returns.patch",
+      "bytes": 5373,
+      "sha256": "ce77444d5507c13f454222128410335c5ddb477961f53d7179257ab54a5f1abd",
+      "source_sha256_crlf": "0104212b7a530d3ba59182da91caf8b9e2d4d03d7b8fedd9c6371924ad72d050"
+    },
+    {
+      "file": "0358-kebab-observe-original-fairplay-resource-names.patch",
+      "bytes": 6007,
+      "sha256": "8181cb42d43cd03f137175b04b12c2633bc58600836100533072f4425fa0ee4f",
+      "source_sha256_crlf": "8849a65cb830d1273a6388c587341718aac747eb66b10921a781e104811f6f91"
+    },
+    {
+      "file": "0359-kebab-observe-original-fairplay-service-results.patch",
+      "bytes": 5025,
+      "sha256": "e7de7c81996ce60fd332810d94a3db0c432ac0601084408c585f3bb1d40dca18",
+      "source_sha256_crlf": "9703afac78b78468c8caaaea0c909d31662b20dc85280cb31d728c18a8e97574"
+    },
+    {
+      "file": "0360-kebab-support-original-fairplay-device-key.patch",
+      "bytes": 8414,
+      "sha256": "1e867f04e4b6cb421d81b4949c5c4dc63e3160a3a8cc7dfb010409c7fdb8a170",
+      "source_sha256_crlf": "c80705855544043cae7420c0bf5d18c87586581c9ed81f75d72fd9333a1b37a1"
+    },
+    {
+      "file": "0361-kebab-prepare-iosurface-ool-transfers.patch",
+      "bytes": 2914,
+      "sha256": "bee64b20e28080b27c38dbbe84116d2e09396482aef93ec8c1284d2955b66e98",
+      "source_sha256_crlf": "6aa0213d819d6b038b207e7f74412833bada6ba270a8adceadf80a4152831661"
+    },
+    {
+      "file": "0362-kebab-audit-original-migration-state-readonly.patch",
+      "bytes": 10988,
+      "sha256": "eca2be3f6829a61757a61b8eaac9e0d581ffa3504a66412cf6fcf437cbd8adf9",
+      "source_sha256_crlf": "e4b1934f1facf362e08351ae164357956bba58875fea53becc3b93c649f99160"
+    },
+    {
+      "file": "0363-kebab-observe-original-shell-ack-and-frame-copy.patch",
+      "bytes": 10132,
+      "sha256": "0f8210812b58dee93fbaf84c967238985f01984a704d876800d986191769f122",
+      "source_sha256_crlf": "e7fdbfe0cad25a8d5f3d21120555b26bfd1b066bff374611ad988f4aa2a84f8e"
+    },
+    {
+      "file": "0364-kebab-pin-shell-executable-identity-with-proc-reference.patch",
+      "bytes": 1714,
+      "sha256": "c956ff69c0af3b6b43215b1da6353ecc3ea88e35d83aedf17a173295cfcbb86e",
+      "source_sha256_crlf": "7c0e0eb29d3d05a19df74666eeb1f9353ccfc47a391d9d16c7037a59c89a1252"
+    },
+    {
+      "file": "0365-kebab-capture-complete-loader-memory-map.patch",
+      "bytes": 5700,
+      "sha256": "ae85f498a52cab8450334a9df7c01ceecb3cbd2f8c35feada7c2a3c6785a3c44",
+      "source_sha256_crlf": "efef42f3d5ad8482ace4d7ae1b29b76e9cf70bb96b2c1dc2a70d979f8a9c8dfa"
+    },
+    {
+      "file": "0366-kebab-admit-owned-discontiguous-memory-banks.patch",
+      "bytes": 20379,
+      "sha256": "2b722e2906b44176620a86b26411f0509395b02ddff49a5f848264ae783af365",
+      "source_sha256_crlf": "e5fd30b4b4bd1481388a39e88481f230e7e51791f0b37877f757694e2981eb96"
+    },
+    {
+      "file": "0367-kebab-key-page-table-object-by-managed-physical-span.patch",
+      "bytes": 1951,
+      "sha256": "e82be5d965fc70730b69f4d31ede03b7eaf4807bcf43322acddcd0c65bbb7ad7",
+      "source_sha256_crlf": "cc2491928193e755aae94a3ef87aa2cf20eb24163a195f306b36a093193c5ea1"
+    },
+    {
+      "file": "0368-kebab-maintain-caches-through-all-owned-RAM-apertures.patch",
+      "bytes": 2276,
+      "sha256": "43384ff820f650ee0f5c0444a17d701b07f062fa70f6ac1edff4197d28371346",
+      "source_sha256_crlf": "f5fe2075e929c8f1a9dfc12765efb3dfd199c1798ab32dab424a6ec039beb884"
+    },
+    {
+      "file": "0369-kebab-add-flow-controlled-CRC-capture-channel.patch",
+      "bytes": 16542,
+      "sha256": "374ead2f839283674a3f9cdfff9496c629ba4e0078571c7ba31a4c38cd31c3d2",
+      "source_sha256_crlf": "42aad8a1040161ffeeaca8348e98f5b508a405abfbbbe4741d099daec125555d"
+    },
+    {
+      "file": "0370-kebab-capture-readonly-GOP-and-Surface-snapshots.patch",
+      "bytes": 11278,
+      "sha256": "ee2a7231ea38d83bdb2e6bcc23e0cbda48aaf1e3810ceb2b43532136cd836456",
+      "source_sha256_crlf": "16d43ff429918561a5bf40f69a4af9ea4b542b15b07666fdcfffd73787accd41"
+    },
+    {
+      "file": "0371-kebab-observe-original-CA-renderer-and-page-lifecycle.patch",
+      "bytes": 9695,
+      "sha256": "548690abba962253063c41e1352514066725538a2159b52a88d3cbcb16e5ad2c",
+      "source_sha256_crlf": "a1b6c4f9eab5229838519d11a3bbafb9e0c3086ffc90b4622fc32846d41e693a"
+    },
+    {
+      "file": "0372-kebab-read-active-original-CFArray-display-entry.patch",
+      "bytes": 3413,
+      "sha256": "5bf3dd3f3a23ab96ac07463d78cbdd155afcf6258eaad476c91be68a659795ac",
+      "source_sha256_crlf": "71bee6ddb76e8b3358aee3d9c646528917b2dca8cd1cb7bdc1f06fd4bc20cb56"
+    },
+    {
+      "file": "0373-kebab-observe-original-NSArrayM-active-display.patch",
+      "bytes": 6080,
+      "sha256": "37331748728c82b0cc987ab79f15ed0d4c648a08a9fd0702f540756e769a8a50",
+      "source_sha256_crlf": "4227a81148a6c8605af269754aa66d05cb3c45647bd1ec46c7e0ec0c9599ff16"
+    },
+    {
+      "file": "0374-kebab-observe-all-active-CA-displays-and-Surface-IDs.patch",
+      "bytes": 7519,
+      "sha256": "840e18f00a310c96d2cb5728bb4fc6c1b3c9aca229abb50211ef3c3fb6f4fd90",
+      "source_sha256_crlf": "bda154a9798ebff97fd69f0df009bb2db39c68de831a38cd87b035b857b3ef6b"
+    },
+    {
+      "file": "0375-kebab-pin-original-CA-update-surface-wrapper-ABI.patch",
+      "bytes": 728,
+      "sha256": "04b7f77bef5ad441b67a663cfd817fac9bae403bc9f2c7e601fee9c605568bab",
+      "source_sha256_crlf": "e8edc1b4afe5b6bac4b727e190ebed278b84eeee757442b19eb21d291b9c55a6"
+    },
+    {
+      "file": "0376-kebab-observe-original-CA-copy-failure-and-format-policy.patch",
+      "bytes": 5572,
+      "sha256": "c01399ff0b825e3af0449fbfe54d45d345c9e3f5c96ee04752127471e95ba69c",
+      "source_sha256_crlf": "575f01b064261d1a8bab6fc260f241cc300568d00b292a053345342399d0828f"
+    },
+    {
+      "file": "0377-kebab-configure-original-CA-linear-CPU-framebuffer-policy.patch",
+      "bytes": 7037,
+      "sha256": "312d9fdf7b6d1ad178ccbc67104e8090b1d0adf97d16515e58a94bfba19398ef",
+      "source_sha256_crlf": "c5bec48697367c7947e14ea87fa48f302a75d978788f63d327ab166c62a1d44e"
+    },
+    {
+      "file": "0378-kebab-implement-real-CPU-IOSurfaceAccelerator-copy-and-scaling.patch",
+      "bytes": 17872,
+      "sha256": "7c939da29efe732ec7449a1ab25db93a703616a397cdb34aca799104af00bddc",
+      "source_sha256_crlf": "d6ae2bfbdb7c1fdafe383f4229dbf23bdb53ca65b5e866bc2936c3a7e1370161"
+    },
+    {
+      "file": "0379-kebab-honor-original-optional-scaler-notification-port.patch",
+      "bytes": 993,
+      "sha256": "9212d75deaa4fd0f5aecbe5e547ec615df531ec1ad5ea08aeb4513c3b09e5e89",
+      "source_sha256_crlf": "5457901d4abba3d48f79b15859b3449da2457434bcfedb0b3b6adab48da0b0b5"
+    },
+    {
+      "file": "0380-kebab-handoff-screen-console-after-real-BGRA-frame.patch",
+      "bytes": 3465,
+      "sha256": "656135e5f1ffa1759fb9f9a525ac45e449b4921f597ac97f90565855c126b7cc",
+      "source_sha256_crlf": "d0c41784e7421d56e49d8ab3e24d26350226fe69ba3919c31e52ce6eda432d5a"
+    },
+    {
+      "file": "0381-kebab-restore-original-progress-art-and-stop-it-at-GUI-handoff.patch",
+      "bytes": 1143,
+      "sha256": "e369e070f00cd4b5e9b5295c66238c2fa478e22cb1c75c6a0d202492ffab7232",
+      "source_sha256_crlf": "a91ea51f7d05ee20842926b8dadb1a122b3fd99e7e3ecd05ac772d5dfa4333a8"
+    },
+    {
+      "file": "0382-kebab-keep-early-boot-logs-on-USB-and-request-original-progress.patch",
+      "bytes": 852,
+      "sha256": "e5c37d7b148708fc4cc648b86c9fc0ff5d52b97470d1ae2c69ffd483e2844ae4",
+      "source_sha256_crlf": "2ccb3cd121ceffb211cee288cfd4d1f955a2c0c39c65f04f361b2a126a9e0cee"
+    },
+    {
+      "file": "0383-kebab-scale-original-boot-art-and-replay-early-checkpoints-on-USB.patch",
+      "bytes": 8776,
+      "sha256": "51728c1d1008e9eb5203e1de577e4386a7162546d754656ee535f37cd1b79cfe",
+      "source_sha256_crlf": "c33d4859a5b6db7f4811db1961cbd4b6ab060eaf35938d2fcdec609346dd4ed3"
+    },
+    {
+      "file": "0384-kebab-use-aligned-pixel-stores-for-device-boot-logo.patch",
+      "bytes": 1595,
+      "sha256": "52492a47f8c9629f29bc330a058b7c267d7282cac2f6935442bac9619b4710c3",
+      "source_sha256_crlf": "3ecaadaf2b5da2541d6a96b21a03120db6683d46706a0d5c386cdf3c8affb172"
+    },
+    {
+      "file": "0385-kebab-preserve-3x-scale-in-console-video-conversion.patch",
+      "bytes": 661,
+      "sha256": "fe0f348c00f03b95508d78a7e71e4aa95c769c644f094b4e8a437de4ba8fdb6e",
+      "source_sha256_crlf": "11dde6b29020af8d1b6dfae11a6ed258b08cb75153e05ad44ea869f8dde9e497"
+    },
+    {
+      "file": "0386-kebab-observe-bounded-display-power-call-origin.patch",
+      "bytes": 2026,
+      "sha256": "b675afd90eeb27899403eb3a741d33ff855f7eeac06a38ca42c02e543838b76c",
+      "source_sha256_crlf": "3c08ee20cd69eb63a220ba24a728a4c63106101253fcef15ac85e6fd44a0c390"
+    },
+    {
+      "file": "0387-kebab-drain-accepted-swap-before-gated-display-power-off.patch",
+      "bytes": 3390,
+      "sha256": "767fa022f8a57b89e832a3e60e4eb92dd6cae1d39c8ed28481afa6ebd8038386",
+      "source_sha256_crlf": "e0497619260ba15a856985f5064a62698f9fe11d5d4b73d645b18be09c966c5f"
+    },
+    {
+      "file": "0388-kebab-retain-only-public-boot-logo-across-initial-render-idle.patch",
+      "bytes": 7687,
+      "sha256": "bc494f861707d8e9fc9acbba0d36d3db4e09007440fba5e862ee1f6e60a8f223",
+      "source_sha256_crlf": "fd5c9105d69360e215cae2a89474cadb304595b5633740b42fb9303e3894cfce"
+    },
+    {
+      "file": "0389-kebab-read-native-iOS-machine-identity-from-platform-product.patch",
+      "bytes": 2147,
+      "sha256": "e31e2bd7392787901d81005c6dbb0dbea16bdc475dd9995a3ae439252f9ca2cd",
+      "source_sha256_crlf": "10994304cb17e25fa257751bf10814671a0ee8be725c32d7579f5717d52f5f42"
+    },
+    {
+      "file": "0390-kebab-read-measured-platform-identity-and-observe-original-user-results.patch",
+      "bytes": 7329,
+      "sha256": "10f0e6c518c9120d044daf48ee6fb1d8580926f320616e746e3cae182eaf2f85",
+      "source_sha256_crlf": "147a2982f5865a80b4c6563925d5d2c46c83b45b372b14892f934f7223812845"
+    },
+    {
+      "file": "0391-kebab-observe-initialized-MG-and-UI-identity-without-cache-mutation.patch",
+      "bytes": 8072,
+      "sha256": "e6cbf0f7f284d6e8c04088670e13b13f984b5aa8377a706eb6e4558ec212cb99",
+      "source_sha256_crlf": "1817365d40122a916c669bd459e73b358edfa58ee657f5bc360697b3d33ff192"
+    },
+    {
+      "file": "0392-kebab-export-fixed-original-MG-cache-files-as-readonly-snapshots.patch",
+      "bytes": 7504,
+      "sha256": "d2500cd13908fb0860889ee7985baaef03f2fe662aec0348f35556b9fd4f11a0",
+      "source_sha256_crlf": "80390bdbeb4618f8a87e7300a5e35af189525d32500b4047bda96b2212d32d8d"
+    },
+    {
+      "file": "0393-kebab-back-up-only-owner-measured-stale-MG-cache-before-init.patch",
+      "bytes": 7649,
+      "sha256": "1bb5f80084c2708e30333afcc6533cb0d8ca3776fcc40d4a7bae7052b10d98bb",
+      "source_sha256_crlf": "dd8bd8578fe44c7ad8f3b9dbe119866539227c53a2deaa794a1ea34ec552fd4e"
+    },
+    {
+      "file": "0394-kebab-select-original-CA-SDR8-preference-for-CPU-framebuffer.patch",
+      "bytes": 3737,
+      "sha256": "6d2ebaf1e425ecd7cf8a7b190ed2e1c3a2a118ce1b86d3e4d7a1206e31b3bbe6",
+      "source_sha256_crlf": "e89efb4a1ae5712b3f386ce10384c45e3701e7a669349f3fd525279fbb826ea6"
+    },
+    {
+      "file": "0395-kebab-convert-real-opaque-w40a-CPU-frames-to-SDR-GOP.patch",
+      "bytes": 21629,
+      "sha256": "79d015cb6d423723acd7f3ad832478b7d69680bcdfc473a542c13b60c27313d0",
+      "source_sha256_crlf": "919497e8552fd1b4a8431e377a22f45843d9271c8d296dd3e8bee2061a89deae"
+    },
+    {
+      "file": "0396-kebab-report-actual-XR-layout-and-alpha-rejection-stage.patch",
+      "bytes": 3717,
+      "sha256": "0b95397491e3fb73d06561f9b840fcd68abe9c8edf2c69bd75100e806519ddfa",
+      "source_sha256_crlf": "1a7621c12f17f77a71f3d3b917b907c0294a71dfd33bfd3adc47f478cc349d26"
+    },
+    {
+      "file": "0397-kebab-complete-original-XR-alpha-and-CPU-copy-semantics.patch",
+      "bytes": 4431,
+      "sha256": "f29245a5d8eda2f782d3db438c884a26e205cadcb3a39fdca4cf7eec39779740",
+      "source_sha256_crlf": "19a08cc70d9a502e887088cc529ac0d712fa283e74c3448ea519e9930e5b4844"
+    },
+    {
+      "file": "0398-kebab-audit-original-CA-preference-and-wide-producer-storage.patch",
+      "bytes": 3940,
+      "sha256": "7fabc0aff5aa084fb518bca36bdebe9cdeb03e7b1c05b95b6e619dfc6594b981",
+      "source_sha256_crlf": "b7c27a1a827a504d605dde8658d2e65ec10d35e02b5709fffeb2497d46adbff7"
+    },
+    {
+      "file": "0399-kebab-prepare-owner-measured-original-CA-SDR8-preference.patch",
+      "bytes": 10588,
+      "sha256": "eafb7ce6e59caaf3f6daefb72be511a46508da4bceb0f8904d6ceaa56f6af6eb",
+      "source_sha256_crlf": "dd9068aaa1a6509f47b1d893f4f2d285f56edcb0574386e221e50023fbdb5ff3"
+    },
+    {
+      "file": "0400-kebab-preserve-original-CA-preference-file-protection-class.patch",
+      "bytes": 5621,
+      "sha256": "e2dd7c9f06bd88f0d9a1d240cd233a439c47eafa4e685d7b3ac1578b9991020a",
+      "source_sha256_crlf": "505e5fbb8e45b47d7dd25f98e95fe19e59b64e480656bd32595cf532a48483c5"
+    },
+    {
+      "file": "0401-kebab-observe-original-UIKit-screen-and-exclusion-metadata.patch",
+      "bytes": 4951,
+      "sha256": "2ef611c6f6331a512ccafb97dcf3383d54be8a62883097fba054c37de302f1f8",
+      "source_sha256_crlf": "b886db17d2932744065197305eafc9d91189c634876e9877fc570d9740b6123a"
+    },
+    {
+      "file": "0402-kebab-observe-direct-main-screen-and-original-screen-type-cache.patch",
+      "bytes": 5890,
+      "sha256": "f6a5e6618af263cc100e88ebc41f9a14ab3289969051b40368a82f9103b10f4e",
+      "source_sha256_crlf": "303b50b763d120b053b7c6026c3834d532c932fc9bf53bad371ec83904533a98"
+    },
+    {
+      "file": "0403-kebab-map-complete-logical-canvas-and-observe-keybag-status.patch",
+      "bytes": 11546,
+      "sha256": "ece9e423bd715f226f8b47fcc81cae2e6ecd980a63b4b91ad2026ce56693c311",
+      "source_sha256_crlf": "464ff60ae512f9894b7bc9e115513f9dd12ad1c3fa874e240d753064e6933d27"
+    },
+    {
+      "file": "0404-kebab-read-four-byte-aligned-original-passcode-getter-pin.patch",
+      "bytes": 688,
+      "sha256": "87f71bd8cedb69cb5979b37193842dffecbcf14a8b916e72cc7f67a812d8205d",
+      "source_sha256_crlf": "d71bb94191b4837349e62c52505961c59ac7cb9d2d2b61b43787f9bd9bad1540"
+    },
+    {
+      "file": "0405-kebab-serve-authenticated-readonly-extended-keybag-state.patch",
+      "bytes": 2482,
+      "sha256": "a93c612d6cc3d95dd03d8d317120255626378c27c7cda1f7895e116174965006",
+      "source_sha256_crlf": "ebd042e559233bd44968e62a5e238604dc63278fe60a6d5bb85ca8bc7e0d741f"
+    },
+    {
+      "file": "0406-kebab-audit-original-offline-setup-readonly.patch",
+      "bytes": 15007,
+      "sha256": "1197d5c65fd59ab77c833973a9d11adbc5c9c3cc230df8c381bca4945d499533",
+      "source_sha256_crlf": "6cc2356d0eb86ebbfa90e3ba7eff016b7d56389d4551f1e6f5c7fcefac5c8c06"
+    },
+    {
+      "file": "0407-kebab-read-actual-original-activation-state.patch",
+      "bytes": 8430,
+      "sha256": "bafc9e3d12299b59121920f98958278c07e322d52b4abe065500a9aea6b112d4",
+      "source_sha256_crlf": "c49058e5f8b5b8b52169e37a059534a390275771618d9765154435e89f8dff28"
+    },
+    {
+      "file": "0408-kebab-complete-offline-backup-metadata.patch",
+      "bytes": 1703,
+      "sha256": "8ed23a71d2921dc6f10234e4bcc5a438181593c04dd80ca2401f6fdcf3a348f4",
+      "source_sha256_crlf": "f2867a227d0a97259d90c234c3346ac9ff3cd85bc9ae0b3ca075179a98eac92a"
+    },
+    {
+      "file": "0409-kebab-back-up-original-activation-file-ACL.patch",
+      "bytes": 5202,
+      "sha256": "be563611c1adfed03b079007ef783f2881a36c726db8221d0c8c39c4f40d07fe",
+      "source_sha256_crlf": "e3b8b3319d95b176c602a774b0bfa2c2428a97bbc1d2b7d21b45af1d5d54877d"
+    },
+    {
+      "file": "0410-kebab-add-measured-offline-setup-transactions.patch",
+      "bytes": 24069,
+      "sha256": "559c15177bef13a4fea4c4e13ef4b17cfe1e0628dfaf82705483b3b4f35cf544",
+      "source_sha256_crlf": "b7b6bd45e83d712c6626bfe06034f98148af92867f9831c734572d1d8dbb2922"
+    },
+    {
+      "file": "0411-kebab-preserve-extended-offline-file-ownership.patch",
+      "bytes": 8720,
+      "sha256": "9709420c8e39e5fa41fd72113e48525e1e0d44c17f23e1d494ee57749c5c9fb3",
+      "source_sha256_crlf": "f927dbcf984fd8cc73792adc2ba393e1ed87787c4bba5f4f2f3f1d57c9dab95a"
+    },
+    {
+      "file": "0412-kebab-restore-interrupted-offline-checkpoints.patch",
+      "bytes": 1981,
+      "sha256": "6bdd4f6d936ca1f068c0eb31304629d910c8c983f8c0d9b18394ee99d7823c21",
+      "source_sha256_crlf": "59be26822b09220712ccaa431f0f8a1530b6985b05c53e9132bcd3b4b5cfa533"
+    },
+    {
+      "file": "0413-kebab-read-original-SpringBoard-abort-annotations.patch",
+      "bytes": 4468,
+      "sha256": "f4b9250ac9ebd22dc7d1781765cbfa9c580b93265e99a8d250171d093c28ebbd",
+      "source_sha256_crlf": "42715c86683e58acb65b16cba32b56c6f34017325c0c04f9d48a0592e6bf55a3"
+    },
+    {
+      "file": "0414-kebab-observe-original-work-interval-create-errors.patch",
+      "bytes": 1865,
+      "sha256": "edf6026709e2163f9383f2ecdf222cdfef736c2dad32a430009f33d4da24fbab",
+      "source_sha256_crlf": "ea94bf8606d940d28c6948a3d24a5e44529cdc87df4595da757b8f5d06e08821"
+    },
+    {
+      "file": "0415-kebab-match-original-CA-client-work-interval-policy.patch",
+      "bytes": 1680,
+      "sha256": "d59741883cfdd023c08d6427eb051438a555607ed1c17fbc4e4e88f35e309ac5",
+      "source_sha256_crlf": "4ba5435544fc4a792d8b6aa2263c2144548795cb908d984ea77317af4d599894"
+    },
+    {
+      "file": "0416-kebab-observe-original-runtime-screen-class.patch",
+      "bytes": 2272,
+      "sha256": "d9f948041d0cc79975bdd813964298ec74aa1b2ba1a01fb61c49f87965a85d78",
+      "source_sha256_crlf": "58d7fca7bf6d387803a5300f4e29e319df49b3891049a1cc79540dacf6bd7a12"
+    },
+    {
+      "file": "0417-kebab-publish-consistent-logical-canvas.patch",
+      "bytes": 1187,
+      "sha256": "10f80c821db4e5a7be15eee62856e0acded1f6813cb7ca1fdbe7b88db47beaba",
+      "source_sha256_crlf": "0a63041aa2fb364434175153625c17972c57cfafe63bd3cc743fac3a56e637bc"
+    },
+    {
+      "file": "0418-kebab-map-touch-to-full-logical-canvas.patch",
+      "bytes": 3559,
+      "sha256": "710a903059ea351ba8ffa83ede212a374d5f26cb7a9614389e2575f33a07ee57",
+      "source_sha256_crlf": "054c1719946e2b84754810ac29370f0831335850215fa0540fb1d5aa48ea5c8b"
+    },
+    {
+      "file": "0419-kebab-associate-real-HID-events-with-builtin-panel.patch",
+      "bytes": 28326,
+      "sha256": "0bf0c5a98f23c2eabefe1677675c8c0bdfdc374de74b6549c97f5218e6406e82",
+      "source_sha256_crlf": "eb8bc8907ccc59d678bf389b111cca3c42c6ba4198b358d2e86a344c58810512"
+    },
+    {
+      "file": "0420-kebab-retain-real-touch-edge-origin-for-UIKit.patch",
+      "bytes": 5514,
+      "sha256": "72271a59b992341697dc6168237730ba5e4e5eea95a57fc33a62e95a55d7afb2",
+      "source_sha256_crlf": "35ca1e00400a676947bf255517198362091439e6a71e552360d0c9262cee798c"
+    },
+    {
+      "file": "9000-ios16-linux-clang-void-typeof.patch",
+      "bytes": 1540,
+      "sha256": "1aacc11a3839c01abd800bce53f236268ab57e79d6cd30d2e17c541f6ad39c36",
+      "source": "IN2020 iOS16 round 1",
+      "version": 4,
+      "reason": "upstream clang rejects __typeof__(*(void *)); a pointee type trait handles real void pointers only (review F1)"
+    },
+    {
+      "file": "9001-ios16-drop-8t-board-sources.patch",
+      "bytes": 1905,
+      "sha256": "d87f707ecd4a5d76cae9680593655de4145be21adfb3ea40a67ac166f1d480be",
+      "source": "IN2020 iOS16 round 1"
+    },
+    {
+      "file": "9002-ios16-iig-kernelcontent.patch",
+      "bytes": 2323,
+      "sha256": "9aca5e704ed86fd117dedede9cff12e852b712c46bdc24e3445a9a9810e376a1",
+      "source": "IN2020 iOS16 round 1",
+      "version": 2,
+      "reason": "backport the full kernelContent path (field, producer initialisers and all receiver reads) as in xnu-10063 (review F2)"
+    },
+    {
+      "file": "9003-ios16-backport-cflags-extra.patch",
+      "bytes": 578,
+      "sha256": "209501ba347f766027a991eab129d2fc5b0251a0b451060f6f86110ce43e02b5",
+      "source": "IN2020 iOS16 round 1"
+    },
+    {
+      "file": "9004-ios16-open-arm-asm-pmap.patch",
+      "bytes": 413,
+      "sha256": "d1e79b1bfa9758a04cd840828296d8e24e4cad82a3c825171492334f4f2a1a6f",
+      "source": "IN2020 iOS16 round 1"
+    },
+    {
+      "file": "9005-ios16-in2020-ml-enable-monitor.patch",
+      "bytes": 489,
+      "sha256": "bd565beb64da79a1c0e703ac894da3aa1b764b2a577bb1af0cd9b4c7897dd363",
+      "source": "IN2020 iOS16 round 1"
+    },
+    {
+      "file": "9006-ios16-native4k-bootstrap-capacity.patch",
+      "bytes": 2246,
+      "sha256": "c280a812bcd041ba7ce52cd90e835ead31460d9d94b2409b3779ec92452d0390",
+      "source": "proposed-native4k-r5"
+    },
+    {
+      "file": "9007-ios16-native4k-user-abi.patch",
+      "bytes": 3136,
+      "sha256": "981ac483ae898426486aab475e22b2286bc1d820ad047c566182c3fbf435f6d4",
+      "source": "proposed-native4k-r5"
+    },
+    {
+      "file": "9008-ios16-restore-architectural-timer-entry.patch",
+      "bytes": 395,
+      "sha256": "809b0c951545d889a2a37c730189283e7e890340894bab6d937c914dbd20b8e5",
+      "source": "proposed-native4k-r5"
+    },
+    {
+      "file": "9009-ios16-bootstrap-capacity-unit.patch",
+      "bytes": 512,
+      "sha256": "eb483d3cdd6a7844a75cc73599f0d3eadd71027ac556893fd85756fe723f377c",
+      "reason": "pages_used is a page count; BOOTSTRAP_TABLE_SIZE is bytes (r35 native negative control reached 22 pages with a 16-page pool)",
+      "source": "local r36, osfmk/arm64/arm_vm_init.c"
+    }
+  ],
+  "additions": [
+    {
+      "file": "9000-ios16-linux-clang-void-typeof.patch",
+      "reason": "upstream clang 24 hard-errors on __typeof__(*(void *)) inside KALLOC_TYPE_IS_COMPATIBLE_PTR (P1 build report)",
+      "sha256": "5becccdd8b55db7d85349b3415423ee4776ebaf5a353c63989a4fc9d24a71f72"
+    },
+    {
+      "file": "9001-ios16-drop-8t-board-sources.patch",
+      "reason": "the 15 Kebab* sources fail to compile outside the 8T machine config; they are removed from iokit/conf/files.arm64 for IN2020",
+      "sha256": "d87f707ecd4a5d76cae9680593655de4145be21adfb3ea40a67ac166f1d480be",
+      "removed_entries": [
+        "iokit/Kernel/arm/KebabSurface.cpp                              optional iokitcpp",
+        "iokit/Kernel/arm/KebabFramebuffer.cpp                          optional iokitcpp",
+        "iokit/Kernel/arm/KebabSoftwareScaler.cpp                       optional iokitcpp",
+        "iokit/Kernel/arm/KebabCPU.cpp                                      optional iokitcpp",
+        "iokit/Kernel/arm/KebabPlatformExpert.cpp\toptional iokitcpp",
+        "iokit/Kernel/arm/KebabBlockStorageDevice.cpp\toptional iokitcpp",
+        "iokit/Kernel/arm/KebabKeyStore.cpp\toptional iokitcpp",
+        "iokit/Kernel/arm/KebabPrelinkBindings.cpp\toptional iokitcpp",
+        "iokit/Kernel/arm/KebabDriverSelfTest.cpp\toptional iokitcpp",
+        "iokit/Kernel/arm/KebabSPMI.cpp\toptional iokitcpp",
+        "iokit/Kernel/arm/KebabDriverDiagnostics.cpp\toptional iokitcpp",
+        "iokit/Kernel/arm/KebabGeni.cpp\toptional iokitcpp",
+        "iokit/Kernel/arm/KebabHIDInput.cpp\toptional iokitcpp",
+        "iokit/Kernel/arm/KebabOriginalHIDBindings.cpp\toptional iokitcpp",
+        "iokit/Kernel/arm/KebabVolumeLookup.cpp\toptional iokitcpp"
+      ]
+    },
+    {
+      "file": "9002-ios16-iig-kernelcontent.patch",
+      "reason": "the Linux toolchain iig generates rpc.kernelContent; 8796 IORPC lacks it",
+      "sha256": "2c3e8c2c7d8dd693c8d879778e90296c667f8d4c07cbf2bc1ee6d7c11e635174",
+      "files": [
+        "iokit/IOKit/IORPC.h",
+        "iokit/DriverKit/IORPC.h"
+      ]
+    },
+    {
+      "file": "9003-ios16-backport-cflags-extra.patch",
+      "reason": "8796 lacks the CFLAGS_EXTRA hook the UniXNU driver uses for board flags; backported from xnu-10063 makedefs/MakeInc.def",
+      "sha256": "209501ba347f766027a991eab129d2fc5b0251a0b451060f6f86110ce43e02b5"
+    },
+    {
+      "file": "9004-ios16-open-arm-asm-pmap.patch",
+      "reason": "8796 BCM2837 machine config lacks nos_arm_asm/nos_arm_pmap, leaving caches_asm.s and osfmk/arm/pmap unbuilt",
+      "sha256": "d1e79b1bfa9758a04cd840828296d8e24e4cad82a3c825171492334f4f2a1a6f"
+    },
+    {
+      "file": "9005-ios16-in2020-ml-enable-monitor.patch",
+      "reason": "ml_enable_monitor exists only under KEBAB in 8796; IN2020 has no monitor",
+      "sha256": "bd565beb64da79a1c0e703ac894da3aa1b764b2a577bb1af0cd9b4c7897dd363"
+    },
+    {
+      "file": "9006-ios16-native4k-bootstrap-capacity.patch",
+      "reason": "native 4 KiB early-kernel series (P2-NATIVE4K-R5-HOST)",
+      "sha256": "c280a812bcd041ba7ce52cd90e835ead31460d9d94b2409b3779ec92452d0390"
+    },
+    {
+      "file": "9007-ios16-native4k-user-abi.patch",
+      "reason": "native 4 KiB early-kernel series (P2-NATIVE4K-R5-HOST)",
+      "sha256": "981ac483ae898426486aab475e22b2286bc1d820ad047c566182c3fbf435f6d4"
+    },
+    {
+      "file": "9008-ios16-restore-architectural-timer-entry.patch",
+      "reason": "native 4 KiB early-kernel series (P2-NATIVE4K-R5-HOST)",
+      "sha256": "809b0c951545d889a2a37c730189283e7e890340894bab6d937c914dbd20b8e5"
+    }
+  ]
+}

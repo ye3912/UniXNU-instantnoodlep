@@ -1,0 +1,52 @@
+--- a/osfmk/kern/kalloc.h
++++ b/osfmk/kern/kalloc.h
+@@ -1777,6 +1777,49 @@
+ 
+ __ASSUME_PTR_ABI_SINGLE_END __END_DECLS
+ 
++
++#if defined(__cplusplus)
++/*
++ * Linux toolchain: upstream clang rejects `*(void *)` inside __typeof__, which Apple's
++ * clang accepts as a void pointee. Compare the *type* of the pointee instead: a real void
++ * pointer keeps the original "void is compatible with anything" rule, while any other
++ * pointer is checked against the allocation type exactly as before. `extern "C++"`
++ * restores C++ linkage because this header can be included from an extern "C" region.
++ */
++extern "C++" {
++template <class P>
++struct __kalloc_pointee {
++	using type = P;
++};
++template <class U>
++struct __kalloc_pointee<U *> {
++	using type = U;
++};
++template <class U>
++struct __kalloc_pointee<U *const> {
++	using type = U;
++};
++template <class U>
++struct __kalloc_pointee<U *volatile> {
++	using type = U;
++};
++template <class U>
++struct __kalloc_pointee<U *const volatile> {
++	using type = U;
++};
++
++template <class T, class P>
++struct __kalloc_type_is_compatible_ptr {
++	static constexpr bool value =
++	    __builtin_xnu_types_compatible(typename __kalloc_pointee<P>::type, T) ||
++	    __builtin_xnu_types_compatible(typename __kalloc_pointee<P>::type, void);
++};
++
++#undef KALLOC_TYPE_IS_COMPATIBLE_PTR
++#define KALLOC_TYPE_IS_COMPATIBLE_PTR(ptr, type) __kalloc_type_is_compatible_ptr<type, __typeof__(ptr)>::value
++} /* extern "C++" */
++#endif /* __cplusplus */
++
+ #endif  /* _KERN_KALLOC_H_ */
+ 
+ #endif  /* KERNEL_PRIVATE */

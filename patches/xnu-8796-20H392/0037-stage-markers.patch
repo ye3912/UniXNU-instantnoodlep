@@ -1,0 +1,57 @@
+--- a/osfmk/arm64/start.s
++++ b/osfmk/arm64/start.s
+@@ -497,6 +497,8 @@
+ 2:
+ .endmacro
+ 
++
++
+ /*
+  * _start_first_cpu
+  * Cold boot init routine.  Called from __start
+@@ -513,24 +515,6 @@
+ 	mov		x20, x0
+ 	mov		x21, #0
+ 
+-#if defined(KEBAB)
+-	/* Stage 0: white 64x32 band, no stack or page tables needed. */
+-	MOV64	x0, (0x9c000000 + 2380 * 4320)
+-	mov		w1, #-1
+-	mov		x2, #32
+-	mov		x4, #4320
+-Lkebab_mark_row:
+-	mov		x3, #64
+-	mov		x5, x0
+-Lkebab_mark_pixel:
+-	str		w1, [x5], #4
+-	subs	x3, x3, #1
+-	b.ne	Lkebab_mark_pixel
+-	add		x0, x0, x4
+-	subs	x2, x2, #1
+-	b.ne	Lkebab_mark_row
+-	dsb		sy
+-#endif
+ 
+ 	// Set low reset vector before attempting any loads
+ 	adrp	x0, EXT(LowExceptionVectorBase)@page
+@@ -837,6 +821,20 @@
+ 	MSR_SCTLR_EL1_X0
+ 	isb		sy
+ 
++	/* kebab: white 60x24 block at row 2280, x=200 - the MMU is on. */
++	MOV64	x9, (0x9c000000 + 2280 * 4320 + 200 * 4)
++	mov	w10, #-1
++	mov	x12, #24
++79:	mov	x11, #60
++78:	str	w10, [x9], #4
++	subs	x11, x11, #1
++	b.ne	78b
++	mov	x13, #(4320 - 240)
++	add	x9, x9, x13
++	subs	x12, x12, #1
++	b.ne	79b
++	dsb	sy
++
+ #if !VMAPPLE && !defined(KEBAB)
+ 	MOV64   x1, SCTLR_EL1_DEFAULT
+ 	cmp		x0, x1

@@ -1,0 +1,1744 @@
+diff --git a/bsd/dev/kebab_usb.c b/bsd/dev/kebab_usb.c
+new file mode 100644
+--- /dev/null
++++ b/bsd/dev/kebab_usb.c
+@@ -0,0 +1,1739 @@
++/*
++ * KEBAB USB: DWC3 device mode with a CDC-ACM interface, and a kernel log pipe.
++ *
++ * The bootloader leaves the Synopsys DWC3 powered, clocked, in device mode and
++ * halted, with the PHY configured, so only the device controller is restarted:
++ * reset, event buffer, endpoint 0, then run with device-event enables. Events
++ * are polled from a kernel thread - no interrupt - like the UFS driver. DMA is
++ * not cache coherent, so buffers are handed over with explicit cache
++ * maintenance.
++ *
++ * The class is CDC-ACM so the host just sees a serial port: kernel log text is
++ * streamed out of bulk IN; bulk OUT feeds the console/debugger input ring.
++ *
++ * Physical endpoint numbering follows DWC3: ep = 2 * usb_number + direction,
++ * even is OUT, odd is IN. Endpoint 0 is physical 0 (OUT) and 1 (IN).
++ *
++ * Off unless boot-arg kebabusb=1 is given.
++ */
++#if defined(KEBAB)
++
++#include <kern/clock.h>
++#include <kern/debug.h>
++#include <kern/thread.h>
++#include <machine/machine_routines.h>
++#include <os/atomic_private.h>
++#include <pexpert/pexpert.h>
++#include <sys/systm.h>
++#include <vm/pmap.h>
++#include <vm/vm_kern.h>
++
++#include <arm/machine_routines.h>
++#include <arm/cpu_number.h>
++#include <arm/dbgwrap.h>
++
++static void ud_bus_error_report(const char *when);
++
++/* Declared in arm/machine_routines.h, behind a guard this build does not
++ * satisfy; the negroni port spells it out for the same reason. */
++extern vm_offset_t ml_io_map(vm_offset_t phys_addr, vm_size_t size);
++
++void kebab_usb_log(const char *buf, size_t len);
++void kebab_usb_log_flush(void);
++void kebab_usb_start(void);
++int kebab_usb_getc(bool wait);
++bool kebab_usb_console_ready(void);
++void kebab_usb_panic_spin(void) __dead2;
++static void ud_thread(void *, wait_result_t) __dead2;
++bool kebab_usb_kdp_enabled(void);
++void kebab_usb_kdp_start(void);
++bool kebab_usb_kdp_pending(void);
++static void ud_pump_log(void);
++static uint32_t ud_log_take(char *out, uint32_t max);
++
++/* ---------------------------------------------------------------- registers */
++
++#define GCTL            0xc110
++#define GHWPARAMS0      0xc140
++#define GHWPARAMS7      0xc15c
++#define GUSB2PHYCFG0    0xc200
++#define GEVTEN          0xc114
++#define GEVNTADRLO      0xc400
++#define GEVNTADRHI      0xc404
++#define GEVNTSIZ        0xc408
++#define GEVNTCOUNT      0xc40c
++#define DCFG            0xc700
++#define DCTL            0xc704
++#define DEVTEN          0xc708
++#define DSTS            0xc70c
++#define DALEPENA        0xc720
++#define DEPCMDPAR2(n)   (0xc800 + 0x10 * (n))
++#define DEPCMDPAR1(n)   (0xc804 + 0x10 * (n))
++#define DEPCMDPAR0(n)   (0xc808 + 0x10 * (n))
++#define DEPCMD(n)       (0xc80c + 0x10 * (n))
++
++#define DCTL_RUN_STOP   (1u << 31)
++#define DCTL_CSFTRST    (1u << 30)
++#define DSTS_DEVCTRLHLT (1u << 22)
++
++/* DCFG: bits 2:0 device speed (0 = high speed), bits 9:3 device address */
++#define DCFG_SPEED_MASK (0x7u << 0)
++#define DCFG_ADDR_MASK  (0x7fu << 3)
++#define DCFG_ADDR(a)    (((uint32_t)(a) << 3) & DCFG_ADDR_MASK)
++#define DCFG_NUMP_SHIFT 17
++#define DCFG_NUMP_MASK  (0x1fu << DCFG_NUMP_SHIFT)
++
++/* DEVTEN: disconnect, connect done, reset */
++#define DEVTEN_DEVICE   (0x7u | (1u << 9) | (1u << 11))
++
++#define DEPCMD_SETEPCONFIG       1
++#define DEPCMD_SETTRANSFRESOURCE 2
++#define DEPCMD_SETSTALL          4
++#define DEPCMD_CLEARSTALL        5
++#define DEPCMD_STARTTRANSFER     6
++#define DEPCMD_ENDTRANSFER       8
++#define DEPCMD_DEPSTARTCFG       9
++#define DEPCMD_CMDIOC            (1u << 8)
++#define DEPCMD_FORCERM           (1u << 11)
++#define DEPCMD_CMDACT            (1u << 10)
++
++/* SetEndpointConfig parameters: type in 2:1, packet size in 13:3, FIFO in 21:17;
++ * transfer-complete in 8, transfer-not-ready in 10, endpoint number in 29:26 and
++ * direction in 25 of the second parameter. */
++#define DEPCFG_PARAM0(type, maxpkt, fifo) \
++	(((uint32_t)(type) << 1) | ((uint32_t)(maxpkt) << 3) | ((uint32_t)(fifo) << 17))
++#define DEPCFG_PARAM1(ep) \
++	((1u << 8) | (1u << 10) | (((uint32_t)(ep)) << 25))
++
++#define TRB_HWO         (1u << 0)
++#define TRB_LST         (1u << 1)
++#define TRB_CHN         (1u << 2)
++#define TRB_ISP_IMI     (1u << 10)
++#define TRB_IOC         (1u << 11)
++#define TRBCTL_NORMAL   (1u << 4)
++#define TRBCTL_SETUP    (2u << 4)
++#define TRBCTL_STATUS2  (3u << 4)
++#define TRBCTL_STATUS3  (4u << 4)
++#define TRBCTL_DATA     (5u << 4)
++#define TRBSTS_SETUP_PENDING 2u
++
++#define EP_TYPE_CONTROL 0
++#define EP_TYPE_BULK    2
++#define EP_TYPE_INTR    3
++
++/* Port facts: DWC3 at 0x0A600000, Qualcomm QSCRATCH above it. */
++#define DWC3_PA        0x0a600000
++#define DWC3_SIZE      0x0000d000
++#define QSCRATCH_PA    0x0a6f8800
++#define QSCRATCH_HS    0x10    /* HS_PHY_CTRL */
++#define QSCRATCH_SS    0x30    /* SS_PHY_CTRL */
++#define UTMI_OTG_VBUS_VALID  (1u << 20)
++#define SW_SESSVLD_SEL       (1u << 28)
++#define LANE0_PWR_PRESENT    (1u << 24)
++
++/* ------------------------------------------------------------- DMA layout */
++
++/*
++ * One 4 KiB page is physically contiguous, which is all the controller needs.
++ * Every object the controller writes on its own gets its own cache line, so a
++ * clean of one never writes back stale bytes over another.
++ */
++#define UD_SIZE        4096
++#define UD_EVT         0x0000      /* 1 KiB event buffer */
++#define UD_EVT_SIZE    1024
++#define UD_TRB_OUT     0x0400
++#define UD_TRB_IN      0x0440
++#define UD_TRB_NOTIFY  0x0480
++#define UD_TRB_BULKIN  0x04c0
++#define UD_TRB_BULKOUT 0x0500
++#define UD_TRB_OUT_DATA 0x0540   /* ep0 OUT data stage, own slot */
++#define UD_SETUP       0x0580
++#define UD_DATA        0x0600      /* ep0 data stage, 512 bytes */
++#define UD_NOTIFY      0x0800
++/* Bulk buffers must be aligned to the endpoint maximum packet size, which is 512,
++ * so they live at 512-aligned offsets; 0x0b00 is only 64-aligned, which is why the
++ * endpoints worked at 64-byte packets and died at 512. */
++#define UD_BULKIN      0x0c00      /* 512 bytes, 512-aligned */
++#define UD_BULKOUT     0x0e00      /* 512 bytes, 512-aligned */
++
++/* physical endpoints: ep = 2 * usb_number + direction */
++#define EP0_OUT        0
++#define EP0_IN         1
++#define EP_NOTIFY      5           /* usb 2, IN  -> descriptor 0x82 */
++#define EP_BULK_OUT    2           /* usb 1, OUT -> descriptor 0x01 */
++#define EP_BULK_IN     3           /* usb 1, IN  -> descriptor 0x81 */
++#define EP_MASK        ((1u << EP0_OUT) | (1u << EP0_IN) | (1u << EP_NOTIFY) | \
++    (1u << EP_BULK_OUT) | (1u << EP_BULK_IN))
++
++/* --------------------------------------------------------------- state */
++
++#define DATA_EP_MASK    ((1u << EP_BULK_OUT) | (1u << EP_BULK_IN) | (1u << EP_NOTIFY))
++#define LOG_RING_SIZE  16384
++
++struct ud_endpoint {
++	uint32_t trb, length, ctl, resource;
++	unsigned end_polls;
++	bool busy, ending, halted, zlp;
++};
++#define EP0_HISTORY_SIZE 32
++
++static struct {
++	vm_offset_t dwc;
++	vm_offset_t qs;
++	vm_offset_t dma;
++	uint64_t    dma_pa;
++	uint32_t    evt_pos;
++	uint32_t    events;
++	uint32_t    event_acked, event_discarded, resets, disconnects, fences;
++	uint32_t    takeover_active;
++	int         state;
++	bool        data_in;
++	bool        configured;
++	bool        running;
++	bool        start_attempted;
++	struct ud_endpoint ep[6];
++	uint32_t    owner;             /* CPU number + 1; zero means unowned */
++	uint32_t    panic_cpu;         /* terminal takeover, never released */
++	bool        failed, dead, connected, connect_pending;
++	bool        status_ready, setup_pending, setup_received, restart;
++	bool        set_line, line_valid, controls_valid, notify_pending;
++	unsigned    mps, control_lines, next_controls;
++	uint8_t     line[7], next_line[7];
++	int         config_pending, halt_pending, bus_pending;
++	bool        halt_set;
++	uint32_t    tx_pending, tx_completed;
++	unsigned    probe_match;
++	bool        probe_requested;
++	bool        ep0_status3;
++	bool        console_input;
++	bool        panic_hook;
++	bool        want_panic;
++	uint32_t    tx_bytes;
++	uint32_t    ep0_progress;  /* packed state, see docs/EP0-PROBE.md */
++	uint32_t    ep0_seq;       /* transitions recorded; low byte packs in */
++	uint32_t    ep0_req;       /* request code of the transfer in flight */
++	volatile uint32_t ep0_history[EP0_HISTORY_SIZE];
++	uint32_t    in_head;
++	uint32_t    in_tail;
++	/*
++	 * A serialized KDP frame is up to about 3 KB (a 1518-byte inner packet
++	 * plus escaping and the CRC prefix), and the host's bulk-OUT writes can
++	 * arrive in 512-byte transfers.  256 bytes was enough for keystrokes but
++	 * would drop the middle of a debugger request; keep a whole frame here.
++	 */
++	char        in_ring[4096];
++	uint32_t    log_head;
++	uint32_t    log_tail;
++	uint32_t    log_busy;
++	char        log_ring[LOG_RING_SIZE];
++} ud;
++
++enum { EP0_SETUP, EP0_DATA, EP0_STATUS, EP0_WAIT_STATUS, EP0_ABORT };
++
++/* Existing phases 1..7/16/17 are unchanged. New phases use the same hook. */
++enum {
++	NOTE_WAIT_STATUS = 8, NOTE_ABORT = 9, NOTE_STALL = 10,
++	NOTE_END = 11, NOTE_ENDED = 12, NOTE_CONFIG = 13, NOTE_HALT = 14,
++	NOTE_DISCONNECT = 18, NOTE_CONNECT = 19, NOTE_TAKEOVER = 20,
++	NOTE_FAULT = 21, NOTE_CONTROLS = 22, NOTE_LINE = 23, NOTE_FENCE = 24,
++	NOTE_DEFER_SETUP = 25, NOTE_NOTIFY = 26, NOTE_LOG_TAKEOVER = 27
++};
++
++static void ud_event(uint32_t ev);
++static void ud_service(void);
++static void ud_poll_locked(void);
++static bool ud_controller_restart(void);
++static void ud_start_setup(void);
++
++/* ------------------------------------------------------------- EP0 probe */
++
++/*
++ * One word per transition, packed sequence/phase/request/status (see
++ * docs/EP0-PROBE.md), plus the last 32 of them.  Plain stores only: this is
++ * called from the panic path, where an allocation, a lock or a printf could
++ * deadlock or re-enter the console path being measured.
++ */
++static void
++kebab_usb_ep0_note(uint32_t req, uint32_t phase, uint32_t status)
++{
++	uint32_t seq = ud.ep0_seq + 1;
++	uint32_t word = ((seq & 0xff) << 24) |
++	    ((phase & 0xff) << 16) | ((req & 0xff) << 8) | (status & 0xff);
++
++	ud.ep0_history[seq & (EP0_HISTORY_SIZE - 1)] = word;
++	ud.ep0_progress = word;
++	ud.ep0_seq = seq;
++}
++
++/* bmRequestType/bRequest reduced to the request numbers in the spec. */
++static uint32_t
++kebab_usb_ep0_request(uint8_t type, uint8_t req)
++{
++	if ((type & 0x60) == 0x20) {            /* class */
++		switch (req) {
++		case 0x20: return 5;            /* SET_LINE_CODING */
++		case 0x21: return 6;            /* GET_LINE_CODING */
++		case 0x22: return 7;            /* SET_CONTROL_LINE_STATE */
++		default:   return 255;
++		}
++	}
++	if ((type & 0x60) != 0) {               /* vendor */
++		return 255;
++	}
++	switch (req) {
++	case 5:  return 2;                      /* SET_ADDRESS */
++	case 6:  return 1;                      /* GET_DESCRIPTOR */
++	case 8:  return 3;                      /* GET_CONFIGURATION */
++	case 9:  return 4;                      /* SET_CONFIGURATION */
++	case 0:                                 /* GET_STATUS */
++	case 1:  return 8;                      /* CLEAR_FEATURE */
++	default: return 255;
++	}
++}
++
++/* --------------------------------------------------------------- helpers */
++
++static inline void
++dwc_wr(uint32_t off, uint32_t v)
++{
++	*(volatile uint32_t *)(ud.dwc + off) = v;
++	__asm__ volatile ("dsb sy" ::: "memory");
++}
++
++static inline uint32_t
++dwc_rd(uint32_t off)
++{
++	uint32_t v = *(volatile uint32_t *)(ud.dwc + off);
++	__asm__ volatile ("dsb sy" ::: "memory");
++	return v;
++}
++
++static inline vm_size_t
++ud_cache_line(void)
++{
++	uint64_t ctr;
++	__asm__ volatile ("mrs %0, ctr_el0" : "=r"(ctr));
++	return (vm_size_t)4 << ((ctr >> 16) & 0xf);
++}
++
++/* hand memory to the device: clean + invalidate */
++static void
++ud_to_dev(uint32_t off, uint32_t len)
++{
++	__asm__ volatile ("dsb sy" ::: "memory");
++	vm_size_t line = ud_cache_line();
++	for (vm_offset_t va = (ud.dma + off) & ~(line - 1);
++	    va < ud.dma + off + len; va += line) {
++		__asm__ volatile ("dc civac, %0" :: "r"(va) : "memory");
++	}
++	__asm__ volatile ("dsb sy" ::: "memory");
++}
++
++/* take memory back from the device: invalidate */
++static void
++ud_from_dev(uint32_t off, uint32_t len)
++{
++	__asm__ volatile ("dsb sy" ::: "memory");
++	vm_size_t line = ud_cache_line();
++	for (vm_offset_t va = (ud.dma + off) & ~(line - 1);
++	    va < ud.dma + off + len; va += line) {
++		__asm__ volatile ("dc ivac, %0" :: "r"(va) : "memory");
++	}
++	__asm__ volatile ("dsb sy" ::: "memory");
++}
++
++static void
++ud_sleep_ms(unsigned ms)
++{
++	delay(ms * 1000);
++}
++
++static int
++ud_epcmd(unsigned ep, uint32_t cmd, uint32_t p0, uint32_t p1, uint32_t p2)
++{
++	if (ud.failed || ud.dead) return -3;
++	dwc_wr(DEPCMDPAR0(ep), p0);
++	dwc_wr(DEPCMDPAR1(ep), p1);
++	dwc_wr(DEPCMDPAR2(ep), p2);
++	dwc_wr(DEPCMD(ep), cmd | DEPCMD_CMDACT);
++	for (unsigned i = 0; i < 1000; i++) {
++		uint32_t v = dwc_rd(DEPCMD(ep));
++		if (!(v & DEPCMD_CMDACT)) {
++			uint32_t status = (v >> 12) & 15;
++			return status ? -(int)(16 + status) : 0;
++		}
++		delay(1);
++	}
++	/* Command outcome is unknown: retain DMA ownership until a core fence. */
++	ud.failed = true;
++	kebab_usb_ep0_note(ud.ep0_req, NOTE_FAULT, 1);
++	return -1;
++}
++
++static void
++ud_fault(unsigned status)
++{
++	kebab_usb_ep0_note(ud.ep0_req, NOTE_FAULT, status);
++	ud.failed = true;
++}
++
++/* No sleeping locks and no recursive acquisition. IRQ masking also prevents
++ * a normal scheduler preemption inside a transport transaction. A debugger
++ * stop/FIQ can still strand it; terminal takeover fences that case below. */
++static bool
++ud_enter(boolean_t *irq)
++{
++	*irq = ml_set_interrupts_enabled(FALSE);
++	uint32_t cpu = (uint32_t)cpu_number() + 1;
++	uint32_t terminal = os_atomic_load(&ud.panic_cpu, acquire);
++	if ((terminal && terminal != cpu) ||
++	    !os_atomic_cmpxchg(&ud.owner, 0u, cpu, acquire)) {
++		ml_set_interrupts_enabled(*irq);
++		return false;
++	}
++	/* Close the race with a terminal takeover on another CPU. */
++	terminal = os_atomic_load(&ud.panic_cpu, acquire);
++	if (terminal && terminal != cpu) {
++		os_atomic_store(&ud.owner, 0u, release);
++		ml_set_interrupts_enabled(*irq);
++		return false;
++	}
++	return true;
++}
++
++static void
++ud_leave(boolean_t irq)
++{
++	os_atomic_store(&ud.owner, 0u, release);
++	ml_set_interrupts_enabled(irq);
++}
++
++/* submit one TRB; returns the endpoint command result */
++static int
++ud_start(uint32_t trb_off, unsigned ep, uint32_t buf_off, uint32_t len, uint32_t ctl)
++{
++	struct ud_endpoint *e = &ud.ep[ep];
++	if (ud.failed || ud.dead || e->busy || e->ending || e->halted) return -3;
++	if (buf_off > UD_SIZE || len > UD_SIZE - buf_off || trb_off + 32 > UD_SIZE)
++		return -4;
++	volatile uint32_t *t = (volatile uint32_t *)(ud.dma + trb_off);
++	uint64_t bpa = ud.dma_pa + buf_off, tpa = ud.dma_pa + trb_off;
++	bool zlp = ep == EP0_IN && ctl == TRBCTL_DATA && e->zlp;
++	t[0] = (uint32_t)bpa;
++	t[1] = (uint32_t)(bpa >> 32);
++	t[2] = len;
++	t[3] = ctl | TRB_HWO | TRB_ISP_IMI |
++	    (zlp ? TRB_CHN : (TRB_LST | TRB_IOC));
++	if (zlp) {
++		/* The second TRB fits within this endpoint's private cache line. */
++		t[4] = (uint32_t)bpa; t[5] = (uint32_t)(bpa >> 32); t[6] = 0;
++		t[7] = ctl | TRB_HWO | TRB_ISP_IMI | TRB_LST | TRB_IOC;
++	}
++	if (len) ud_to_dev(buf_off, len);
++	ud_to_dev(trb_off, zlp ? 32 : 16);
++	e->trb = trb_off; e->length = len; e->ctl = ctl; e->zlp = zlp;
++	e->busy = true; /* Covers a STARTTRANSFER whose command times out. */
++	int rc = ud_epcmd(ep, DEPCMD_STARTTRANSFER,
++	    (uint32_t)(tpa >> 32), (uint32_t)tpa, 0);
++	if (!rc) e->resource = (dwc_rd(DEPCMD(ep)) >> 16) & 0x7f;
++	else if (!ud.failed) e->busy = false; /* definitive rejection, no DMA */
++	return rc;
++}
++
++static void
++ud_end(unsigned ep)
++{
++	struct ud_endpoint *e = &ud.ep[ep];
++	if (!e->busy || e->ending || ud.failed) return;
++	e->ending = true;
++	e->end_polls = 0;
++	/* Resource zero is valid for EP0 OUT. Never infer idle from its index. */
++	/* Do not poll CMDACT here: a SETUP waiting in the RX FIFO can hold
++	 * ENDTRANSFER pending until we arm EP0. Keep consuming events meanwhile.
++	 * No other command or transfer may use this endpoint until EPCMDCMPLT.
++	 * Unlike non-control endpoints, EP0 is ended without ForceRM (ep0.c). */
++	dwc_wr(DEPCMDPAR0(ep), 0);
++	dwc_wr(DEPCMDPAR1(ep), 0);
++	dwc_wr(DEPCMDPAR2(ep), 0);
++	dwc_wr(DEPCMD(ep), DEPCMD_ENDTRANSFER | DEPCMD_CMDIOC | DEPCMD_CMDACT |
++	    (ep > EP0_IN ? DEPCMD_FORCERM : 0) | (e->resource << 16));
++	kebab_usb_ep0_note(ud.ep0_req, NOTE_END, 0);
++}
++
++
++static void
++ud_start_setup(void)
++{
++	ud.state = EP0_SETUP;
++	ud.status_ready = ud.setup_pending = ud.set_line = false;
++	ud.line_valid = ud.controls_valid = false;
++	int rc = ud_start(UD_TRB_OUT, EP0_OUT, UD_SETUP, 8, TRBCTL_SETUP);
++	kebab_usb_ep0_note(ud.ep0_req, 7, (uint32_t)-rc);
++	if (rc) ud_fault((unsigned)-rc);
++}
++
++static void
++ud_abort(unsigned status)
++{
++	kebab_usb_ep0_note(ud.ep0_req, NOTE_ABORT, status);
++	ud_end(EP0_OUT);
++	ud_end(EP0_IN);
++	ud.state = EP0_ABORT;
++	ud.restart = true;
++	ud.status_ready = ud.set_line = ud.line_valid = ud.controls_valid = false;
++	if (ud.config_pending >= 0) ud.config_pending = 0;
++	ud.halt_pending = -1;
++}
++
++/* ----------------------------------------------------------- descriptors */
++
++/* VID 0x1209 / PID 0x0001 is the pid.codes test pool, not a product. */
++static const uint8_t ud_dev_desc[] = {
++	18, 1, 0x00, 0x02, 0x02, 0x00, 0x00, 64,
++	0x09, 0x12, 0x01, 0x00, 0x00, 0x01, 1, 2, 3, 1,
++};
++
++/*
++ * One configuration, two interfaces, 67 bytes:
++ *   CDC control: interrupt IN 0x82 (physical 5)
++ *   CDC data:    bulk OUT 0x01 (physical 2), bulk IN 0x81 (physical 3)
++ */
++static const uint8_t ud_cfg_desc[] = {
++	/* configuration: 2 interfaces, 500 mA, bus powered */
++	9, 2, 67, 0, 2, 1, 0, 0x80, 250,
++	/* interface 0: CDC control */
++	9, 4, 0, 0, 1, 0x02, 0x02, 0x01, 0,
++	/* header functional: CDC 1.10 */
++	5, 0x24, 0x00, 0x10, 0x01,
++	/* call management: no data class interface, no device call mgmt */
++	5, 0x24, 0x01, 0x00, 0x01,
++	/* abstract control management: line coding + control line state */
++	4, 0x24, 0x02, 0x02,
++	/* union: control interface 0, data interface 1 */
++	5, 0x24, 0x06, 0x00, 0x01,
++	/* SERIAL_STATE: 8-byte header + 2-byte UART state, one packet. */
++	7, 5, 0x82, 0x03, 10, 0, 9,
++	/* interface 1: CDC data */
++	9, 4, 1, 0, 2, 0x0a, 0x00, 0x00, 0,
++	/* bulk OUT */
++	7, 5, 0x01, 0x02, 0x00, 0x02, 0,
++	/* bulk IN */
++	7, 5, 0x81, 0x02, 0x00, 0x02, 0,
++};
++
++static const char *const ud_strings[] = {
++	NULL, "OnePlus 8T", "UniXNU kebab console", "0001",
++};
++
++static uint32_t
++ud_string(unsigned idx, uint8_t *out)
++{
++	if (idx == 0) {
++		out[0] = 4; out[1] = 3; out[2] = 0x09; out[3] = 0x04;
++		return 4;
++	}
++	if (idx >= sizeof(ud_strings) / sizeof(ud_strings[0]) || ud_strings[idx] == NULL) {
++		return 0;
++	}
++	const char *str = ud_strings[idx];
++	uint32_t n = 2;
++	for (; *str && n < 126; str++) {
++		out[n++] = (uint8_t)*str;
++		out[n++] = 0;
++	}
++	out[0] = (uint8_t)n;
++	out[1] = 3;
++	return n;
++}
++
++/* --------------------------------------------------------- endpoint setup */
++
++static int
++ud_ep_config(unsigned ep, uint32_t type, uint32_t maxpkt)
++{
++	uint32_t fifo = (ep & 1) ? ep >> 1 : 0;
++	uint32_t p1 = DEPCFG_PARAM1(ep);
++	/* bInterval minus one, clamped to 13 as in DWC3 gadget.c. */
++	if (ep == EP_NOTIFY) p1 |= (ud.mps == 512 ? 8u : 13u) << 16;
++	int rc = ud_epcmd(ep, DEPCMD_SETEPCONFIG,
++	    DEPCFG_PARAM0(type, maxpkt, fifo), p1, 0);
++	return rc ? rc : ud_epcmd(ep, DEPCMD_SETTRANSFRESOURCE, 1, 0, 0);
++}
++
++
++static void
++ud_reconfigure(unsigned config)
++{
++	ud.configured = false;
++	ud.config_pending = (int)config;
++	for (unsigned ep = 2; ep < 6; ep++)
++		if (DATA_EP_MASK & (1u << ep)) ud_end(ep);
++	kebab_usb_ep0_note(ud.ep0_req, NOTE_CONFIG, 3); /* pending DMA fences */
++}
++
++/* A USB reset does not erase endpoint resources. Preserve a live SETUP TRB;
++ * end other active phases by resource index, then restore EP0 with MODIFY.
++ * DEPSTARTCFG(0) is reserved for initialization after a device-core reset. */
++static void
++ud_bus_transition(bool reset)
++{
++	kebab_usb_ep0_note(0, reset ? 16 : NOTE_DISCONNECT, 0);
++	if (reset) ud.resets++;
++	else ud.disconnects++;
++	ud.connected = reset;
++	ud.bus_pending = reset ? 1 : 2;
++	ud.configured = false;
++	ud.config_pending = ud.halt_pending = -1;
++	ud.setup_received = false;
++	ud.status_ready = ud.line_valid = ud.controls_valid = ud.set_line = false;
++	ud.setup_pending = false;
++	ud.control_lines = 0;
++	ud.notify_pending = false;
++	if (ud.state != EP0_SETUP) {
++		ud_abort(0);
++	}
++	/* ud_service first restores SETUP, then ends the data endpoints.
++	 * A pending SETUP must be allowed to DMA before their ENDTRANSFERs. */
++	dwc_wr(DCFG, dwc_rd(DCFG) & ~DCFG_ADDR_MASK);
++}
++
++/* ------------------------------------------------------------- log ring */
++
++/*
++ * The console hook can run from interrupt context, where taking a mutex would
++ * assert. This is a bounded, non-blocking handoff: whoever cannot take the flag
++ * drops its bytes instead of waiting.
++ */
++/*
++ * Push the ring out synchronously, waiting for each transfer to complete.
++ *
++ * A panic stops the event thread, so nothing else will re-arm the endpoint, and a
++ * bare submit only moves one chunk - not enough for a multi-kilobyte panic. This
++ * waits for the completion event after every chunk so the whole ring drains.
++ */
++static void
++ud_flush_from_panic(void)
++{
++	/* Caller owns the transport. Keep every event, including EP0 and resets.
++	 * A host that stops reading leaves its original bulk TRB owned by DWC3. */
++	for (unsigned i = 0; i < 300; i++) {
++		ud_poll_locked();
++		if (ud.dead || (!ud.ep[EP_BULK_IN].busy &&
++		    !ud.tx_pending && ud.log_head == ud.log_tail)) return;
++		delay(100);
++	}
++}
++
++void
++kebab_usb_log(const char *buf, size_t len)
++{
++	if (!ud.running || !buf || !len) return;
++	/* Serialize producers without waiting on a preempted console writer. */
++	boolean_t irq = ml_set_interrupts_enabled(FALSE);
++	uint32_t cpu = (uint32_t)cpu_number() + 1;
++	if (!os_atomic_cmpxchg(&ud.log_busy, 0u, cpu, acquire)) {
++		ml_set_interrupts_enabled(irq);
++		return;
++	}
++	for (size_t i = 0; i < len; i++) {
++		uint32_t head = os_atomic_load(&ud.log_head, relaxed);
++		uint32_t next = (head + 1) % LOG_RING_SIZE;
++		if (next == os_atomic_load(&ud.log_tail, acquire)) break;
++		ud.log_ring[head] = buf[i];
++		os_atomic_store(&ud.log_head, next, release);
++	}
++	os_atomic_store(&ud.log_busy, 0u, release);
++	ml_set_interrupts_enabled(irq);
++	if (panic_active()) kebab_usb_log_flush();
++}
++
++/*
++ * Drain the ring now instead of leaving it to the event thread.
++ *
++ * KDP runs with every other CPU stopped: a debugger entry parks them, and a
++ * panic stops the event thread outright.  A reply queued by kebab_usb_log()
++ * would therefore never leave the device.  The KDP path buffers a whole frame
++ * and calls this once per frame, so the cost is one synchronous drain per
++ * packet instead of one per byte; normal console output is untouched.
++ */
++void
++kebab_usb_log_flush(void)
++{
++	boolean_t irq;
++	if (!ud.running || !ud_enter(&irq)) return;
++	ud_flush_from_panic();
++	ud_leave(irq);
++}
++
++static uint32_t
++ud_log_take(char *out, uint32_t max)
++{
++	uint32_t n = 0, tail = os_atomic_load(&ud.log_tail, relaxed);
++	while (n < max && tail != os_atomic_load(&ud.log_head, acquire)) {
++		out[n++] = ud.log_ring[tail];
++		tail = (tail + 1) % LOG_RING_SIZE;
++	}
++	os_atomic_store(&ud.log_tail, tail, release);
++	return n;
++}
++
++/* ------------------------------------------------------- control requests */
++
++
++static uint16_t
++ud_le16(const uint8_t *p)
++{
++	return (uint16_t)(p[0] | (uint16_t)p[1] << 8);
++}
++
++static int
++ud_endpoint(uint16_t index)
++{
++	if (index == 0 || index == 0x80) return 0;
++	if (!ud.configured) return -1;
++	if (index == 0x01) return EP_BULK_OUT;
++	if (index == 0x81) return EP_BULK_IN;
++	if (index == 0x82) return EP_NOTIFY;
++	return -1;
++}
++
++static void
++ud_status_stage(bool three)
++{
++	ud.ep0_status3 = three;
++	ud.state = EP0_WAIT_STATUS;
++	ud.status_ready = false;
++	kebab_usb_ep0_note(ud.ep0_req, NOTE_WAIT_STATUS, 0);
++}
++
++static void
++ud_setup(void)
++{
++	const uint8_t *st = (const uint8_t *)(ud.dma + UD_SETUP);
++	uint8_t *data = (uint8_t *)(ud.dma + UD_DATA);
++	uint8_t type = st[0], req = st[1];
++	uint16_t value = ud_le16(st + 2), index = ud_le16(st + 4);
++	uint16_t length = ud_le16(st + 6);
++	uint32_t n = 0;
++	int ep = ud_endpoint(index);
++	bool ok = true;
++
++	ud.ep0_req = kebab_usb_ep0_request(type, req);
++	kebab_usb_ep0_note(ud.ep0_req, 1, 0);
++	ud.data_in = (type & 0x80) != 0;
++	ud.ep0_status3 = length != 0;
++	ud.status_ready = ud.setup_pending = ud.set_line = false;
++	ud.line_valid = ud.controls_valid = false;
++
++	if (type == 0x21 && req == 0x20 && ud.configured &&
++	    !index && !value && length == 7) {
++		ud.set_line = true;
++	} else if (type == 0xa1 && req == 0x21 && ud.configured && !index && !value) {
++		memcpy(data, ud.line, 7); n = 7;
++	} else if (type == 0x21 && req == 0x22 && ud.configured &&
++	    !index && !length && !(value & ~3u)) {
++		ud.next_controls = value;
++		ud.controls_valid = true;
++	} else if (type == 0 && req == 5 && !index && !length && value < 128 &&
++	    !ud.configured) {
++		/* DWC3 switches to the new address after the status handshake. */
++		dwc_wr(DCFG, (dwc_rd(DCFG) & ~DCFG_ADDR_MASK) | DCFG_ADDR(value));
++	} else if (type == 0x80 && req == 6) {
++		unsigned dtype = value >> 8, idx = value & 255;
++		if (dtype == 1 && !idx && !index) {
++			memcpy(data, ud_dev_desc, sizeof(ud_dev_desc)); n = sizeof(ud_dev_desc);
++		} else if ((dtype == 2 || dtype == 7) && !idx && !index) {
++			unsigned mps = dtype == 7 ? (ud.mps == 512 ? 64 : 512) : ud.mps;
++			memcpy(data, ud_cfg_desc, sizeof(ud_cfg_desc)); n = sizeof(ud_cfg_desc);
++			data[1] = (uint8_t)dtype;
++			data[43] = mps == 512 ? 9 : 32;
++			data[57] = data[64] = (uint8_t)mps;
++			data[58] = data[65] = (uint8_t)(mps >> 8);
++		} else if (dtype == 6 && !idx && !index) {
++			const uint8_t qual[] = { 10, 6, 0, 2, 2, 0, 0, 64, 1, 0 };
++			memcpy(data, qual, sizeof(qual)); n = sizeof(qual);
++		} else if (dtype == 3 && ((!idx && !index) || index == 0x0409)) {
++			n = ud_string(idx, data);
++		}
++		ok = n != 0;
++	} else if (type == 0x80 && req == 8 && !value && !index && length == 1) {
++		data[0] = ud.configured ? 1 : 0; n = 1;
++	} else if (type == 0 && req == 9 && !index && !length && value <= 1) {
++		ud_reconfigure(value);
++	} else if (type == 0x81 && req == 10 && ud.configured &&
++	    index < 2 && !value && length == 1) {
++		data[0] = 0; n = 1;
++	} else if (type == 1 && req == 11 && ud.configured &&
++	    index < 2 && !value && !length) {
++		ud_reconfigure(1); /* only alternate setting zero exists */
++	} else if (req == 0 && !value && length == 2 &&
++	    ((type == 0x80 && !index) || (type == 0x81 && ud.configured && index < 2) ||
++	    (type == 0x82 && ep >= 0))) {
++		data[0] = (type == 0x82 && ep > 1 && ud.ep[ep].halted) ? 1 : 0;
++		data[1] = 0; n = 2;
++	} else if (type == 2 && (req == 1 || req == 3) &&
++	    !value && !length && ep > 1) {
++		ud.halt_pending = ep;
++		ud.halt_set = req == 3;
++		ud_end((unsigned)ep);
++		kebab_usb_ep0_note(ud.ep0_req, NOTE_HALT, 3);
++	} else {
++		ok = false;
++	}
++	if (!ok) { ud_abort(0); return; }
++	if (!length) { ud_status_stage(false); return; }
++	ud.state = EP0_DATA;
++	unsigned dir = ud.data_in ? EP0_IN : EP0_OUT;
++	unsigned count = ud.data_in ? MIN(n, length) : 64;
++	/* Terminate a short IN reply with a ZLP only at an exact MPS boundary. */
++	ud.ep[dir].zlp = ud.data_in && count && count < length && !(count & 63);
++	int rc = ud_start(ud.data_in ? UD_TRB_IN : UD_TRB_OUT_DATA,
++	    dir, UD_DATA, count, TRBCTL_DATA);
++	kebab_usb_ep0_note(ud.ep0_req, 2, (uint32_t)-rc);
++	if (rc) ud_abort((unsigned)-rc);
++}
++
++static bool
++ud_data_idle(void)
++{
++	for (unsigned ep = 2; ep < 6; ep++)
++		if ((DATA_EP_MASK & (1u << ep)) && (ud.ep[ep].busy || ud.ep[ep].ending))
++			return false;
++	return true;
++}
++
++static int
++ud_clear_data_stalls(void)
++{
++	for (unsigned ep = 2; ep < 6; ep++) {
++		if (!(DATA_EP_MASK & (1u << ep)) || !ud.ep[ep].halted) continue;
++		int rc = ud_epcmd(ep, DEPCMD_CLEARSTALL, 0, 0, 0);
++		kebab_usb_ep0_note(ud.ep0_req, NOTE_HALT, (uint32_t)-rc);
++		if (rc) return rc;
++		ud.ep[ep].halted = false;
++	}
++	return 0;
++}
++
++static int
++ud_ep0_modify(void)
++{
++	for (unsigned ep = 0; ep < 2; ep++) {
++		int rc = ud_epcmd(ep, DEPCMD_SETEPCONFIG,
++		    DEPCFG_PARAM0(EP_TYPE_CONTROL, 64, 0) | (2u << 30),
++		    DEPCFG_PARAM1(ep), 0);
++		if (rc) return rc;
++	}
++	return 0;
++}
++
++static void
++ud_service(void)
++{
++	if (ud.failed || ud.dead) return;
++	if (ud.restart) {
++		if (ud.ep[0].busy || ud.ep[1].busy) return;
++		int rc = ud_epcmd(EP0_OUT, DEPCMD_SETSTALL, 0, 0, 0);
++		kebab_usb_ep0_note(ud.ep0_req, NOTE_STALL, (uint32_t)-rc);
++		if (rc) { ud_fault((unsigned)-rc); return; }
++		ud.restart = false;
++		/* EP0 STALL clears in hardware on the next SETUP token. Do not
++		 * issue CLEARSTALL to control endpoints (Linux gadget.c). */
++		ud_start_setup();
++	}
++	if (ud.connect_pending) {
++		if (ud.ep[0].ending || ud.ep[1].ending) return;
++		int rc = ud_ep0_modify();
++		kebab_usb_ep0_note(0, NOTE_CONNECT, (uint32_t)-rc);
++		if (rc) { ud_fault((unsigned)-rc); return; }
++		ud.connect_pending = false;
++	}
++	if (ud.bus_pending) {
++		if (!ud.ep[EP0_OUT].busy && !ud.setup_received) ud_start_setup();
++		if (ud.failed) return;
++		for (unsigned ep = 2; ep < 6; ep++)
++			if (DATA_EP_MASK & (1u << ep)) ud_end(ep);
++		if (!ud_data_idle()) return;
++		int rc = ud_clear_data_stalls();
++		if (!rc) rc = ud_ep0_modify();
++		kebab_usb_ep0_note(0, 17, (uint32_t)-rc);
++		if (rc) { ud_fault((unsigned)-rc); return; }
++		dwc_wr(DALEPENA, 3);
++		ud.bus_pending = 0;
++		/* A SETUP completing during the data-endpoint fences is retained. */
++		if (ud.setup_received) {
++			ud.setup_received = false;
++			ud_setup();
++		} else if (!ud.ep[EP0_OUT].busy) ud_start_setup();
++	}
++	if (ud.config_pending >= 0) {
++		if (!ud_data_idle()) return;
++		unsigned config = (unsigned)ud.config_pending;
++		int rc = ud_clear_data_stalls();
++		if (rc) { ud_fault((unsigned)-rc); return; }
++		dwc_wr(DALEPENA, 3); /* EP0 stays enabled even for configuration zero */
++		if (config) {
++			rc = ud_epcmd(EP0_OUT, DEPCMD_DEPSTARTCFG | (2u << 16), 0, 0, 0);
++			if (!rc) rc = ud_ep_config(EP_BULK_OUT, EP_TYPE_BULK, ud.mps);
++			if (!rc) rc = ud_ep_config(EP_BULK_IN, EP_TYPE_BULK, ud.mps);
++			if (!rc) rc = ud_ep_config(EP_NOTIFY, EP_TYPE_INTR, 10);
++		}
++		kebab_usb_ep0_note(ud.ep0_req, NOTE_CONFIG, (uint32_t)-rc);
++		if (rc) { ud_fault((unsigned)-rc); return; }
++		if (config) dwc_wr(DALEPENA, EP_MASK);
++		ud.config_pending = -1;
++		ud.configured = config != 0;
++		ud.control_lines = 0;
++		ud.notify_pending = config != 0;
++	}
++	if (ud.halt_pending >= 0) {
++		unsigned ep = (unsigned)ud.halt_pending;
++		if (ud.ep[ep].busy || ud.ep[ep].ending) return;
++		int rc = ud_epcmd(ep, ud.halt_set ? DEPCMD_SETSTALL : DEPCMD_CLEARSTALL, 0, 0, 0);
++		kebab_usb_ep0_note(ud.ep0_req, NOTE_HALT, (uint32_t)-rc);
++		if (rc) { ud_abort((unsigned)-rc); return; }
++		ud.ep[ep].halted = ud.halt_set;
++		ud.halt_pending = -1;
++		if (ep == EP_NOTIFY && !ud.halt_set) ud.notify_pending = true;
++	}
++	if (ud.status_ready && ud.state == EP0_WAIT_STATUS) {
++		unsigned ep = ud.ep0_status3 && ud.data_in ? EP0_OUT : EP0_IN;
++		int rc = ud_start(ep ? UD_TRB_IN : UD_TRB_OUT, ep, UD_DATA, 0,
++		    ud.ep0_status3 ? TRBCTL_STATUS3 : TRBCTL_STATUS2);
++		kebab_usb_ep0_note(ud.ep0_req, 5, (uint32_t)-rc);
++		if (rc) { ud_abort((unsigned)-rc); return; }
++		ud.state = EP0_STATUS;
++		ud.status_ready = false;
++	}
++	if (!ud.configured || !ud.connected || ud.failed) return;
++	if (!ud.ep[EP_BULK_OUT].busy && !ud.ep[EP_BULK_OUT].halted) {
++		int rc = ud_start(UD_TRB_BULKOUT, EP_BULK_OUT, UD_BULKOUT, ud.mps, TRBCTL_NORMAL);
++		if (rc) { ud_fault((unsigned)-rc); return; }
++	}
++	if (ud.notify_pending && !ud.ep[EP_NOTIFY].busy && !ud.ep[EP_NOTIFY].halted) {
++		/* Device-side virtual UART is online: DCD|DSR, independent of host DTR. */
++		const uint8_t serial_state[10] = { 0xa1, 0x20, 0, 0, 0, 0, 2, 0, 3, 0 };
++		memcpy((void *)(ud.dma + UD_NOTIFY), serial_state, sizeof(serial_state));
++		int rc = ud_start(UD_TRB_NOTIFY, EP_NOTIFY, UD_NOTIFY, sizeof(serial_state), TRBCTL_NORMAL);
++		kebab_usb_ep0_note(ud.ep0_req, NOTE_NOTIFY, (uint32_t)-rc);
++		if (rc) { ud_fault((unsigned)-rc); return; }
++		ud.notify_pending = false;
++	}
++}
++
++/* ---------------------------------------------------------------- events */
++
++static void
++ud_bulk_out_done(uint32_t received)
++{
++	const char *buf = (const char *)(ud.dma + UD_BULKOUT);
++	ud_from_dev(UD_BULKOUT, ud.mps);
++	/*
++	 * The pre-rewrite driver echoed host bytes to printf() here.  This state
++	 * machine gives the input ring one owner (kebab_usb_getc()/KDP) and keeps
++	 * printf off transport-owned paths, so the bytes are delivered, not echoed:
++	 * an echo would re-enter the console log ring while the event poll owns it.
++	 */
++	for (uint32_t i = 0; i < received; i++) {
++		uint32_t next = (ud.in_head + 1) % sizeof(ud.in_ring);
++		if (next != ud.in_tail) {
++			ud.in_ring[ud.in_head] = buf[i];
++			__asm__ volatile ("dmb ishst" ::: "memory");
++			ud.in_head = next;
++		}
++	}
++	if (ud.panic_hook && !panic_active()) {
++		for (uint32_t i = 0; i + 6 <= received; i++)
++			if (!memcmp(buf + i, "PANIC!", 6)) ud.want_panic = true;
++	}
++	/* Refresh the 32-entry trace after reopening, without a new kernel build.
++	 * Text commands are disabled when serial KDP owns the byte stream. */
++	if (panic_active() && !kebab_usb_kdp_enabled()) {
++		static const char query[] = "EP0?\n";
++		for (uint32_t i = 0; i < received; i++) {
++			ud.probe_match = buf[i] == query[ud.probe_match] ? ud.probe_match + 1 :
++			    (buf[i] == query[0] ? 1u : 0u);
++			if (ud.probe_match == sizeof(query) - 1) {
++				ud.probe_match = 0;
++				ud.probe_requested = true;
++			}
++		}
++	}
++}
++
++static void
++ud_bulk_in_done(void)
++{
++	ud.tx_bytes += ud.tx_pending;
++	ud.tx_pending = 0;
++	ud.tx_completed++;
++}
++
++static void
++ud_event(uint32_t ev)
++{
++	if (ev & 1) {
++		if (ev & 0xfe) { ud_fault(4); return; }
++		unsigned type = (ev >> 8) & 15;
++		if (type == 0 || type == 1) ud_bus_transition(type == 1);
++		else if (type == 2) {
++			unsigned speed = dwc_rd(DSTS) & 7;
++			if (speed != 0 && speed != 1 && speed != 3) { ud_fault(3); return; }
++			ud.mps = speed == 0 ? 512 : 64;
++			ud.connected = true;
++			ud.connect_pending = true;
++			kebab_usb_ep0_note(0, NOTE_CONNECT, 3);
++		} else if (type == 9 || type == 11) ud_fault(4);
++		return;
++	}
++	unsigned ep = (ev >> 1) & 31, type = (ev >> 6) & 15, status = (ev >> 12) & 15;
++	if (ep >= 6 || !(EP_MASK & (1u << ep))) return;
++	struct ud_endpoint *e = &ud.ep[ep];
++	if (type == 7 && ((ev >> 24) & 15) == DEPCMD_ENDTRANSFER) {
++		/* One outstanding command per endpoint; do not recycle that endpoint
++		 * until its ENDTRANSFER completion, even if XferComplete arrived first. */
++		if (!e->ending) return;
++		if (status) { ud_fault(16 + status); return; }
++		ud_from_dev(e->trb, e->zlp ? 32 : 16);
++		e->busy = e->ending = false;
++		e->resource = 0;
++		if (ep == EP_BULK_IN) ud.tx_pending = 0; /* cancelled bytes are ambiguous */
++		kebab_usb_ep0_note(ud.ep0_req, NOTE_ENDED, 0);
++		return;
++	}
++	if (e->ending) return;
++	if (type == 3 && ep < 2) {
++		unsigned phase = status & 3;
++		if (phase == 1 && ud.state == EP0_DATA && ep != (unsigned)ud.data_in) {
++			ud_abort(5);
++		} else if (phase == 2) {
++			unsigned expected = ud.ep0_status3 && ud.data_in ? EP0_OUT : EP0_IN;
++			bool ready = ud.state == EP0_WAIT_STATUS && ep == expected;
++			kebab_usb_ep0_note(ud.ep0_req, 4, ready ? 0 : 5);
++			if (ud.state != EP0_WAIT_STATUS) return;
++			/* Linux dwc3_ep0_xfernotready: SETUP_PENDING restarts on NRDY,
++			 * without committing the aborted data or submitting its status. */
++			if (ud.setup_pending || !ready) ud_abort(ready ? 0 : 5);
++			else ud.status_ready = true;
++		}
++		return;
++	}
++	if (type != 1 || !e->busy) return;
++	ud_from_dev(e->trb, e->zlp ? 32 : 16);
++	volatile uint32_t *t = (volatile uint32_t *)(ud.dma + e->trb);
++	unsigned left = t[2] & 0xffffff, trbsts = t[2] >> 28;
++	unsigned ctl = e->ctl, length = e->length;
++	if ((status & 1) || left > length ||
++	    (trbsts != TRBSTS_SETUP_PENDING && (t[3] & TRB_HWO))) {
++		ud_fault(4); return;
++	}
++	/* XferComplete is the resource fence. A chained ZLP can remain HWO on
++	 * an aborted control transfer; ownership still ends with this event. */
++	e->busy = false;
++	e->resource = 0;
++	if (ep > 1) {
++		if (trbsts) { ud_fault(4); return; }
++		if (ep == EP_BULK_IN) {
++			if (left) { ud_fault(4); return; }
++			ud_bulk_in_done();
++		} else if (ep == EP_BULK_OUT && ud.configured) ud_bulk_out_done(length - left);
++		else if (ep == EP_NOTIFY) kebab_usb_ep0_note(ud.ep0_req, NOTE_NOTIFY, 0);
++		return;
++	}
++	if (ctl == TRBCTL_SETUP && ep == EP0_OUT) {
++		if (trbsts || left) { ud_abort(4); return; }
++		ud_from_dev(UD_SETUP, 8);
++		/* This also accepts a fresh setup after an aborted request. Never
++		 * interpret an old data/status completion as a new SETUP. */
++		if (ud.bus_pending) {
++			ud.setup_received = true;
++			kebab_usb_ep0_note(0, NOTE_DEFER_SETUP, 0);
++		}
++		else ud_setup();
++		return;
++	}
++	if (ud.bus_pending || ud.restart) return;
++	if (ctl == TRBCTL_DATA && ud.state == EP0_DATA && ep == (unsigned)ud.data_in) {
++		kebab_usb_ep0_note(ud.ep0_req, 3,
++		    trbsts && trbsts != TRBSTS_SETUP_PENDING ? 4 : 0);
++		ud_status_stage(true);
++		if (trbsts == TRBSTS_SETUP_PENDING) {
++			ud.setup_pending = true;
++			ud.line_valid = false;
++			kebab_usb_ep0_note(ud.ep0_req, NOTE_ABORT, 0);
++			return;
++		}
++		if (trbsts || (ud.data_in && left)) { ud_abort(4); return; }
++		if (ud.set_line) {
++			if (length - left != 7) { ud_abort(4); return; }
++			ud_from_dev(UD_DATA, 64);
++			memcpy(ud.next_line, (const void *)(ud.dma + UD_DATA), 7);
++			ud.line_valid = true;
++		}
++	} else if ((ctl == TRBCTL_STATUS2 || ctl == TRBCTL_STATUS3) && ud.state == EP0_STATUS) {
++		kebab_usb_ep0_note(ud.ep0_req, 6,
++		    trbsts && trbsts != TRBSTS_SETUP_PENDING ? 4 : 0);
++		if (trbsts && trbsts != TRBSTS_SETUP_PENDING) { ud_abort(4); return; }
++		if (trbsts == TRBSTS_SETUP_PENDING)
++			kebab_usb_ep0_note(ud.ep0_req, NOTE_ABORT, 0);
++		else {
++			if (ud.line_valid) {
++				memcpy(ud.line, ud.next_line, 7);
++				kebab_usb_ep0_note(ud.ep0_req, NOTE_LINE, 0);
++			}
++			if (ud.controls_valid) {
++				ud.control_lines = ud.next_controls;
++				ud.notify_pending = true;
++				kebab_usb_ep0_note(ud.ep0_req, NOTE_CONTROLS, 0);
++			}
++		}
++		ud_start_setup();
++	} else ud_abort(5);
++}
++
++/* ----------------------------------------------------------------- thread */
++
++static void
++ud_pump_log(void)
++{
++	if (!ud.configured || !ud.connected || ud.failed || ud.dead ||
++	    ud.ep[EP_BULK_IN].busy || ud.ep[EP_BULK_IN].ending ||
++	    ud.ep[EP_BULK_IN].halted || ud.halt_pending == EP_BULK_IN) return;
++	if (!ud.tx_pending)
++		ud.tx_pending = ud_log_take((char *)(ud.dma + UD_BULKIN), ud.mps - 1);
++	if (!ud.tx_pending) return;
++	int rc = ud_start(UD_TRB_BULKIN, EP_BULK_IN, UD_BULKIN, ud.tx_pending, TRBCTL_NORMAL);
++	if (rc) ud_fault((unsigned)-rc);
++}
++
++static void
++ud_poll_locked(void)
++{
++	if (ud.dead) return;
++	if (ud.failed) { (void)ud_controller_restart(); return; }
++	uint32_t count = dwc_rd(GEVNTCOUNT) & 0xffff;
++	if (count > UD_EVT_SIZE || (count & 3)) {
++		/* Do not acknowledge bytes for which there is no valid cursor. */
++		ud_fault(4); return;
++	}
++	for (uint32_t done = 0; done < count && !ud.failed; done += 4) {
++		/* Invalidate each event's line. The device may append events into a
++		 * line already read earlier; never clean the event buffer here. */
++		ud_from_dev(UD_EVT + ud.evt_pos, 4);
++		uint32_t ev = *(volatile uint32_t *)(ud.dma + UD_EVT + ud.evt_pos);
++		ud_event(ev);
++		ud.evt_pos = (ud.evt_pos + 4) % UD_EVT_SIZE;
++		dwc_wr(GEVNTCOUNT, 4); /* exactly this dispatched event, even on error */
++		ud.event_acked += 4;
++		ud.events++;
++	}
++	/* Starts/rebuilds are deferred until the whole snapshot is consumed, so
++	 * old completions in this batch cannot complete newly allocated data TRBs. */
++	ud_service();
++	ud_pump_log();
++	for (unsigned ep = 0; ep < 6; ep++)
++		if (ud.ep[ep].ending && ++ud.ep[ep].end_polls >= 1000) ud_fault(1);
++}
++
++static void
++ud_thread(void *arg __unused, wait_result_t wr __unused)
++{
++	for (;;) {
++		boolean_t irq;
++		bool trigger = false;
++		if (ud_enter(&irq)) {
++			ud_poll_locked();
++			trigger = ud.want_panic;
++			ud.want_panic = false;
++			ud_leave(irq);
++		}
++		/* Panic only after releasing the transport and acknowledging events. */
++		if (trigger) panic("kebab usb console test");
++		ud_sleep_ms(1);
++	}
++}
++
++
++/* Last resort for an interrupted CPU transaction, lost events, or a command
++ * whose outcome is unknown. No TRB, payload, or event memory is reused before
++ * BOTH DEVCTRLHLT and CSFTRST completion. This creates a new USB connection;
++ * the normal panic handoff and ordinary reopen do not enter this path. */
++static bool
++ud_controller_restart(void)
++{
++	ud.fences++;
++	uint32_t dcfg = dwc_rd(DCFG) & ~(DCFG_ADDR_MASK | DCFG_SPEED_MASK);
++	kebab_usb_ep0_note(0, NOTE_FENCE, 3);
++	dwc_wr(DEVTEN, 0);
++	dwc_wr(DCTL, dwc_rd(DCTL) & ~DCTL_RUN_STOP);
++	unsigned i;
++	for (i = 0; i < 1000 && !(dwc_rd(DSTS) & DSTS_DEVCTRLHLT); i++) delay(100);
++	if (!(dwc_rd(DSTS) & DSTS_DEVCTRLHLT)) goto dead;
++	dwc_wr(DCTL, DCTL_CSFTRST);
++	for (i = 0; i < 1000 && (dwc_rd(DCTL) & DCTL_CSFTRST); i++) delay(100);
++	if (dwc_rd(DCTL) & DCTL_CSFTRST) goto dead;
++	/* Controller reset, not a software flag, returned all DMA ownership. */
++	memset(ud.ep, 0, sizeof(ud.ep));
++	ud.failed = false;
++	ud.configured = ud.connected = ud.connect_pending = false;
++	ud.restart = ud.setup_received = ud.setup_pending = ud.status_ready = false;
++	ud.line_valid = ud.controls_valid = ud.notify_pending = false;
++	ud.config_pending = ud.halt_pending = -1;
++	ud.bus_pending = 0;
++	ud.tx_pending = 0;
++	ud.control_lines = 0;
++	ud.mps = 512;
++	dwc_wr(GCTL, (dwc_rd(GCTL) & ~(3u << 12)) | (2u << 12));
++	dwc_wr(GUSB2PHYCFG0, dwc_rd(GUSB2PHYCFG0) & ~((1u << 6) | (1u << 8)));
++	dwc_wr(DCFG, dcfg);
++	dwc_wr(GEVNTADRLO, (uint32_t)(ud.dma_pa + UD_EVT));
++	dwc_wr(GEVNTADRHI, (uint32_t)((ud.dma_pa + UD_EVT) >> 32));
++	dwc_wr(GEVNTSIZ, (1u << 31) | UD_EVT_SIZE);
++	uint32_t discarded = dwc_rd(GEVNTCOUNT) & 0xffff;
++	dwc_wr(GEVNTCOUNT, discarded);
++	ud.event_discarded += discarded;
++	ud.evt_pos = 0; /* only a core reset establishes a new producer cursor */
++	int rc = ud_epcmd(EP0_OUT, DEPCMD_DEPSTARTCFG, 0, 0, 0);
++	if (!rc) rc = ud_ep_config(EP0_OUT, EP_TYPE_CONTROL, 64);
++	if (!rc) rc = ud_ep_config(EP0_IN, EP_TYPE_CONTROL, 64);
++	kebab_usb_ep0_note(0, 17, (uint32_t)-rc);
++	if (rc) goto dead;
++	dwc_wr(DALEPENA, 3);
++	dwc_wr(DEVTEN, DEVTEN_DEVICE);
++	dwc_wr(DCTL, dwc_rd(DCTL) | DCTL_RUN_STOP);
++	for (i = 0; i < 1000 && (dwc_rd(DSTS) & DSTS_DEVCTRLHLT); i++) delay(100);
++	if (dwc_rd(DSTS) & DSTS_DEVCTRLHLT) goto dead;
++	ud_start_setup();
++	if (ud.failed) goto dead;
++	kebab_usb_ep0_note(0, NOTE_FENCE, 0);
++	return true;
++dead:
++	kebab_usb_ep0_note(0, NOTE_FENCE, 1);
++	ud.dead = true; /* Retain the DMA arena permanently; never guess ownership. */
++	return false;
++}
++
++/* Only called from the non-returning panic loop, after panic_cpu is set.
++ * A stopped scheduler is not proof that a DMA transfer or CPU transaction
++ * finished. An unowned gate is a clean handoff; a stranded owner requires
++ * proof that its stack cannot resume, then a controller reset fence. */
++static bool
++ud_panic_takeover(void)
++{
++	uint32_t cpu = (uint32_t)cpu_number() + 1;
++	uint32_t old = os_atomic_load(&ud.owner, acquire);
++	if (old) {
++		bool stopped = old == cpu;
++		if (!stopped && old <= MAX_CPUS)
++			stopped = ml_dbgwrap_cpu_is_halted((int)old - 1);
++		/* Do not steal from an unacknowledged peer, even after a timeout.
++		 * IRQs are masked in ud_enter, so an ordinary debugger IPI cannot
++		 * park the worker inside this gate. It can finish and release it. */
++		if (!stopped) return false;
++		(void)ud_controller_restart();
++		os_atomic_store(&ud.owner, 0u, release);
++	}
++	boolean_t irq;
++	if (!ud_enter(&irq)) return false;
++	for (unsigned ep = 0; ep < 6; ep++)
++		if (ud.ep[ep].busy) ud.takeover_active |= 1u << ep;
++	/* A producer publishes head after each byte. If its stack was abandoned,
++	 * all published bytes are valid; the unpublished slot can be overwritten. */
++	uint32_t writer = os_atomic_load(&ud.log_busy, acquire);
++	if (writer && (writer == cpu ||
++	    (writer <= MAX_CPUS && ml_dbgwrap_cpu_is_halted((int)writer - 1)))) {
++		os_atomic_store(&ud.log_busy, 0u, release);
++		kebab_usb_ep0_note(0, NOTE_LOG_TAKEOVER, 0);
++	}
++	kebab_usb_ep0_note(0, NOTE_TAKEOVER, ud.dead ? 1 : 0);
++	/* Keep all active resources on a clean handoff. ud_event completes
++	 * them normally, even if the host leaves its IN read pending. */
++	ud.probe_requested = true;
++	ud_leave(irq);
++	return true;
++}
++
++/*
++ * The USB controller sits behind apps_smmu (stream 0, per kona-usb.dtsi) while
++ * the UFS controller does not, which is why UFS DMA works and the first USB
++ * transfer kills the board. Read the SMMU out before touching anything: whether
++ * it is enabled, what the global bypass says, and whether stream 0 has a
++ * mapping. Read-only on purpose.
++ */
++#define SMMU_PA        0x15000000
++#define SMMU_CR0       0x0000
++#define SMMU_GBPA      0x0004
++#define SMMU_IDR0      0x0020
++#define SMMU_IDR1      0x0024
++#define SMMU_GFSR      0x0048
++#define SMMU_GFSYNR0   0x0050
++#define SMMU_GFSYNR1   0x0054
++#define SMMU_SMR(n)    (0x0800 + 4 * (n))     /* VALID[31] MASK[30:16] ID[14:0] */
++#define SMMU_S2CR(n)   (0x0c00 + 4 * (n))     /* TYPE[17:16]: 0=trans 1=bypass 2=fault */
++
++/* DWC3 records whether the last failure was a bus error, and where. */
++#define GSTS            0xc118
++#define GBUSERRADDR0    0xc130
++#define GBUSERRADDR1    0xc134
++
++static void
++ud_bus_error_report(const char *when)
++{
++	uint32_t gsts = dwc_rd(GSTS);
++	if (gsts & (1u << 4)) {
++		printf("KEBAB USB: bus error address valid %s: 0x%08x%08x GSTS 0x%08x\n",
++		    when, dwc_rd(GBUSERRADDR1), dwc_rd(GBUSERRADDR0), gsts);
++	} else {
++		printf("KEBAB USB: no bus error %s (GSTS 0x%08x)\n", when, gsts);
++	}
++}
++
++static void
++ud_smmu_report(void)
++{
++	vm_offset_t smmu = ml_io_map(SMMU_PA, 0x10000);
++	if (smmu == 0) {
++		printf("KEBAB USB: cannot map the SMMU\n");
++		return;
++	}
++	uint32_t cr0 = *(volatile uint32_t *)(smmu + SMMU_CR0);
++	uint32_t idr0 = *(volatile uint32_t *)(smmu + SMMU_IDR0);
++	uint32_t idr1 = *(volatile uint32_t *)(smmu + SMMU_IDR1);
++	printf("KEBAB USB: SMMU CR0 0x%08x IDR0 0x%08x IDR1 0x%08x\n", cr0, idr0, idr1);
++	printf("KEBAB USB: SMMU clientpd %u usfcfg %u numsmrg %u\n",
++	    cr0 & 1u, (cr0 >> 10) & 1u, idr0 & 0xffu);
++	/* only the first handful: enough to see whether stream 0 is covered */
++	for (unsigned i = 0; i < 8; i++) {
++		uint32_t smr = *(volatile uint32_t *)(smmu + SMMU_SMR(i));
++		uint32_t s2cr = *(volatile uint32_t *)(smmu + SMMU_S2CR(i));
++		if (smr == 0 && s2cr == 0) {
++			continue;
++		}
++		printf("KEBAB USB: SMMU[%u] SMR 0x%08x (valid %u id 0x%x mask 0x%x) S2CR 0x%08x (type %u)\n",
++		    i, smr, smr >> 31, smr & 0x7fffu, (smr >> 16) & 0x7fffu,
++		    s2cr, (s2cr >> 16) & 3u);
++	}
++}
++
++/* ------------------------------------------------------------------ start */
++
++void
++kebab_usb_start(void)
++{
++	uint32_t enabled = 0;
++	thread_t thread;
++
++	/*
++	 * Called early from kernel_bootstrap when KDP over this port is requested,
++	 * and again from bsd_init for the ordinary console.  Only the first caller
++	 * that gets past the boot argument may touch the controller; a second full
++	 * bring-up would leak the DMA page and start a second event thread.
++	 */
++	if (ud.running || ud.start_attempted) {
++		return;
++	}
++	if (!PE_parse_boot_argn("kebabusb", &enabled, sizeof(enabled)) || enabled == 0) {
++		return;
++	}
++	ud.start_attempted = true;
++	{
++		uint32_t hook = 0;
++		ud.panic_hook = PE_parse_boot_argn("kebabpanic", &hook, sizeof(hook)) && hook != 0;
++	}
++	ud.dwc = ml_io_map(DWC3_PA, DWC3_SIZE);
++	if (ud.dwc == 0) {
++		printf("KEBAB USB: cannot map the controller\n");
++		return;
++	}
++	ud.qs = ml_io_map(QSCRATCH_PA, 0x100);
++	/* wired pages need a real tag: VM_KERN_MEMORY_NONE trips an assertion */
++	if (kmem_alloc(kernel_map, &ud.dma, UD_SIZE, KMA_DATA | KMA_NOFAIL,
++	    VM_KERN_MEMORY_BSD) != KERN_SUCCESS) {
++		printf("KEBAB USB: no DMA memory\n");
++		return;
++	}
++	ud.dma_pa = (uint64_t)ml_vtophys(ud.dma);
++	if (ud.dma_pa == 0) {
++		printf("KEBAB USB: DMA page has no physical backing\n");
++		return;
++	}
++	bzero((void *)ud.dma, UD_SIZE);
++	/* hand the whole arena to the device once, before anything else uses it */
++	ud_to_dev(0, UD_SIZE);
++
++	/*
++	 * The USB2 PHY must not be suspended and LPM must be off before endpoint
++	 * commands; dwc3 clears SUSPHY and ENBLSLPM around HS/FS operation and the
++	 * SM8250 quirk set keeps both clear.
++	 */
++	dwc_wr(GUSB2PHYCFG0, dwc_rd(GUSB2PHYCFG0) & ~((1u << 6) | (1u << 8)));
++
++	dwc_wr(DEVTEN, DEVTEN_DEVICE);
++	dwc_wr(DCTL, DCTL_CSFTRST);
++	int i;
++	for (i = 0; i < 500 && (dwc_rd(DCTL) & DCTL_CSFTRST); i++) {
++		delay(1000);
++	}
++	printf("KEBAB USB: reset %s after %d ms, GCTL 0x%08x DCFG 0x%08x GSNPSID 0x%08x\n",
++	    (dwc_rd(DCTL) & DCTL_CSFTRST) ? "STUCK" : "done", i,
++	    dwc_rd(GCTL), dwc_rd(DCFG), dwc_rd(0xc120));
++	if (dwc_rd(DCTL) & DCTL_CSFTRST) {
++		return;
++	}
++
++	/* device mode, high speed, address 0 */
++	dwc_wr(GCTL, (dwc_rd(GCTL) & ~(3u << 12)) | (2u << 12));
++	dwc_wr(DCFG, dwc_rd(DCFG) & ~(DCFG_SPEED_MASK | DCFG_ADDR_MASK));
++
++	/*
++	 * Number of receive packets, as dwc3_gadget_setup_nump() computes it:
++	 * RxFIFO comes from RAM2 depth and the datapath width, and NumP is that
++	 * size in KiB, clamped to 16. With NumP left at the reset value the
++	 * controller has nothing to receive with.
++	 */
++	{
++		uint32_t hw7 = dwc_rd(GHWPARAMS7);
++		uint32_t ram2 = (hw7 >> 16) & 0xffff;
++		uint32_t hw0 = dwc_rd(GHWPARAMS0);
++		uint32_t mdwidth = (hw0 >> 4) & 0x3f;   /* MDWIDTH in GHWPARAMS0[9:4] */
++		uint32_t fifo;
++		uint32_t nump;
++		if (mdwidth == 0) {
++			mdwidth = 32;
++		}
++		fifo = (ram2 * mdwidth / 8);
++		fifo = (fifo > 40) ? (fifo - 40) : 0;
++		nump = fifo / 1024;
++		if (nump > 16) {
++			nump = 16;
++		}
++		dwc_wr(DCFG, (dwc_rd(DCFG) & ~DCFG_NUMP_MASK) | (nump << DCFG_NUMP_SHIFT));
++		printf("KEBAB USB: GHWPARAMS0 0x%08x GHWPARAMS7 0x%08x -> NumP %u\n",
++		    hw0, hw7, nump);
++	}
++	dwc_wr(DEVTEN, DEVTEN_DEVICE);
++
++	dwc_wr(GEVNTADRLO, (uint32_t)(ud.dma_pa + UD_EVT));
++	dwc_wr(GEVNTADRHI, (uint32_t)((ud.dma_pa + UD_EVT) >> 32));
++	dwc_wr(GEVNTSIZ, (1u << 31) | UD_EVT_SIZE);      /* bit 31 masks the interrupt */
++	dwc_wr(GEVNTCOUNT, dwc_rd(GEVNTCOUNT) & 0xffff);
++	ud.evt_pos = 0;
++	printf("KEBAB USB: event buffer at 0x%llx\n", (unsigned long long)(ud.dma_pa + UD_EVT));
++
++	ud.mps = 512;
++	ud.config_pending = ud.halt_pending = -1;
++	const uint8_t default_line[7] = { 0x00, 0xc2, 0x01, 0, 0, 0, 8 };
++	memcpy(ud.line, default_line, sizeof(default_line));
++
++	/* The controller needs its endpoint resource configuration started once
++	 * before any endpoint is configured; without it every STARTTRANSFER comes
++	 * back with status 1 (invalid parameter). */
++	printf("KEBAB USB: step 1 startcfg\n");
++	if (ud_epcmd(EP0_OUT, DEPCMD_DEPSTARTCFG, 0, 0, 0)) {
++		printf("KEBAB USB: DEPSTARTCFG failed\n");
++		return;
++	}
++	printf("KEBAB USB: step 2 ep0 out cfg\n");
++	if (ud_epcmd(EP0_OUT, DEPCMD_SETEPCONFIG, DEPCFG_PARAM0(EP_TYPE_CONTROL, 64, 0),
++	    DEPCFG_PARAM1(EP0_OUT), 0)) {
++		printf("KEBAB USB: step 2 failed\n");
++		return;
++	}
++	printf("KEBAB USB: step 3 ep0 out resources\n");
++	if (ud_epcmd(EP0_OUT, DEPCMD_SETTRANSFRESOURCE, 1, 0, 0)) {
++		printf("KEBAB USB: step 3 failed\n");
++		return;
++	}
++	printf("KEBAB USB: step 4 ep0 in cfg\n");
++	if (ud_epcmd(EP0_IN, DEPCMD_SETEPCONFIG, DEPCFG_PARAM0(EP_TYPE_CONTROL, 64, 0),
++	    DEPCFG_PARAM1(EP0_IN), 0)) {
++		printf("KEBAB USB: step 4 failed\n");
++		return;
++	}
++	ud_smmu_report();
++	printf("KEBAB USB: step 5 ep0 in resources\n");
++	if (ud_epcmd(EP0_IN, DEPCMD_SETTRANSFRESOURCE, 1, 0, 0)) {
++		printf("KEBAB USB: step 5 failed\n");
++		return;
++	}
++	dwc_wr(DALEPENA, (1u << EP0_OUT) | (1u << EP0_IN));
++	printf("KEBAB USB: step 6 endpoints enabled\n");
++
++	/* tell the controller VBUS is present; the board does not wire OTG here */
++	if (ud.qs != 0) {
++		uint32_t hs = *(volatile uint32_t *)(ud.qs + QSCRATCH_HS);
++		uint32_t ss = *(volatile uint32_t *)(ud.qs + QSCRATCH_SS);
++		*(volatile uint32_t *)(ud.qs + QSCRATCH_HS) =
++		    hs | UTMI_OTG_VBUS_VALID | SW_SESSVLD_SEL;
++		*(volatile uint32_t *)(ud.qs + QSCRATCH_SS) = ss | LANE0_PWR_PRESENT;
++		__asm__ volatile ("dsb sy" ::: "memory");
++		printf("KEBAB USB: VBUS override, HS 0x%08x -> 0x%08x, SS 0x%08x -> 0x%08x\n",
++		    hs, *(volatile uint32_t *)(ud.qs + QSCRATCH_HS),
++		    ss, *(volatile uint32_t *)(ud.qs + QSCRATCH_SS));
++	} else {
++		printf("KEBAB USB: QSCRATCH not mapped, no VBUS override\n");
++	}
++
++	dwc_wr(DCTL, dwc_rd(DCTL) | DCTL_RUN_STOP);
++	for (i = 0; i < 500 && (dwc_rd(DSTS) & DSTS_DEVCTRLHLT); i++) {
++		delay(1000);
++	}
++	if (dwc_rd(DSTS) & DSTS_DEVCTRLHLT) {
++		printf("KEBAB USB: controller did not start (DSTS 0x%08x)\n", dwc_rd(DSTS));
++		return;
++	}
++	printf("KEBAB USB: running (DSTS 0x%08x after %d ms), DMA at 0x%llx\n",
++	    dwc_rd(DSTS), i, (unsigned long long)ud.dma_pa);
++
++	/*
++	 * Only now, with the controller running, arm the first setup transfer:
++	 * dwc3_gadget_start() also sets RUN_STOP before dwc3_ep0_out_start(), and
++	 * submitting a transfer to a halted controller is not legal.
++	 */
++	ud_bus_error_report("before setup");
++	printf("KEBAB USB: step 7 arming setup, first DMA at 0x%llx\n",
++	    (unsigned long long)(ud.dma_pa + UD_SETUP));
++	ud_start_setup();
++	printf("KEBAB USB: step 7 done\n");
++
++	if (ud.failed) return;
++	ud.running = true;
++	if (kernel_thread_start((thread_continue_t)ud_thread, NULL, &thread) != KERN_SUCCESS) {
++		ud.running = false;
++		printf("KEBAB USB: no event thread, halting\n");
++		dwc_wr(DCTL, dwc_rd(DCTL) & ~DCTL_RUN_STOP);
++		return;
++	}
++	thread_deallocate(thread);
++	printf("KEBAB USB: event thread started, waiting for the host\n");
++}
++
++
++/*
++ * Console input for the kernel debugger. A panic stops the event thread, so this
++ * polls the controller itself instead of waiting for it: it drains whatever events
++ * are pending and returns the next typed byte, or -1 after a short wait.
++ */
++int
++kebab_usb_getc(bool wait)
++{
++	if (!ud.running) return -1;
++	for (unsigned tries = 0; tries < (wait ? 4000u : 1u); tries++) {
++		boolean_t irq;
++		int c = -1;
++		if (ud_enter(&irq)) {
++			ud.console_input = true;
++			ud_poll_locked();
++			if (ud.in_tail != ud.in_head) {
++				c = (unsigned char)ud.in_ring[ud.in_tail];
++				ud.in_tail = (ud.in_tail + 1) % sizeof(ud.in_ring);
++			}
++			ud_leave(irq);
++		}
++		if (c >= 0) return c;
++		if (wait) delay(1000);
++	}
++	return -1;
++}
++
++bool
++kebab_usb_console_ready(void)
++{
++	/* panic_spin_forever's gate must allow an unconfigured/disconnected host
++	 * to enumerate later. Configuration is a USB state, not driver readiness. */
++	return ud.running && !ud.dead;
++}
++
++/*
++ * KDP over this port is opt-in: kebabusb=1 gives a console, kebabkdp=1 says
++ * the debugger owns its input and output as well.  Parsed once; this is
++ * reachable from the panic path, where PE_parse_boot_argn() is still safe but
++ * not free.
++ */
++bool
++kebab_usb_kdp_enabled(void)
++{
++	static int enabled = -1;
++
++	if (enabled < 0) {
++		uint32_t value = 0;
++
++		enabled = (PE_parse_boot_argn("kebabkdp", &value,
++		    sizeof(value)) && value != 0);
++	}
++	return enabled != 0;
++}
++
++/*
++ * Bring the port up before kdp_init() can trap into the debugger, and stop
++ * host input from being echoed into the visible log: once KDP is selected
++ * those bytes are frames, not keystrokes.
++ */
++void
++kebab_usb_kdp_start(void)
++{
++	if (!kebab_usb_kdp_enabled()) {
++		return;
++	}
++	kebab_usb_start();
++	if (ud.running) {
++		ud.console_input = true;
++	}
++}
++
++/*
++ * True when a host byte is waiting and it looks like the start of a serial KDP
++ * frame.  The panic pump uses this to decide whether to hand the stream back
++ * to KDP; console input cannot start with 0xfa because the serializer escapes
++ * that byte everywhere inside a frame.
++ */
++bool
++kebab_usb_kdp_pending(void)
++{
++	return ud.running && ud.configured && ud.in_head != ud.in_tail &&
++	    (unsigned char)ud.in_ring[ud.in_tail] == 0xfa;
++}
++
++/* ---------------------------------------------------------- EP0 probe I/O */
++
++#define EP0_REPORT_SIZE 2048
++
++static char ep0_report[EP0_REPORT_SIZE];
++
++/* Format the current word and the whole history ring, four entries per line. */
++static uint32_t
++kebab_usb_ep0_format(void)
++{
++	uint32_t v = ud.ep0_progress;
++	uint32_t seq = ud.ep0_seq;
++	uint32_t used;
++	int n;
++
++	n = snprintf(ep0_report, sizeof(ep0_report),
++	    "KEBAB EP0 PROBE: progress 0x%08x seq %u req %u phase %u status %u\n",
++	    v, (v >> 24) & 0xff, (v >> 8) & 0xff, (v >> 16) & 0xff, v & 0xff);
++	if (n <= 0) {
++		return 0;
++	}
++	used = (uint32_t)n;
++	if (used >= EP0_REPORT_SIZE) {
++		used = EP0_REPORT_SIZE - 1;
++	}
++	n = snprintf(ep0_report + used, EP0_REPORT_SIZE - used,
++	    "KEBAB EP0 STATE: resets=%u disconnects=%u fences=%u events=%u "
++	    "acked=%u discarded=%u cursor=%u takeover=%u tx_complete=%u line="
++	    "%02x%02x%02x%02x%02x%02x%02x controls=%u\n",
++	    ud.resets, ud.disconnects, ud.fences, ud.events, ud.event_acked,
++	    ud.event_discarded, ud.evt_pos, ud.takeover_active, ud.tx_completed,
++	    ud.line[0], ud.line[1], ud.line[2], ud.line[3], ud.line[4],
++	    ud.line[5], ud.line[6], ud.control_lines);
++	if (n <= 0 || (uint32_t)n >= EP0_REPORT_SIZE - used) return used;
++	used += (uint32_t)n;
++
++	for (uint32_t i = 0; i < EP0_HISTORY_SIZE; i += 4) {
++		uint32_t slot[4];
++		uint32_t word[4];
++
++		for (uint32_t k = 0; k < 4; k++) {
++			slot[k] = (seq + 1 + i + k) & (EP0_HISTORY_SIZE - 1);
++			word[k] = ud.ep0_history[slot[k]];
++		}
++		n = snprintf(ep0_report + used, EP0_REPORT_SIZE - used,
++		    "KEBAB EP0 PROBE: [%02u]0x%08x [%02u]0x%08x [%02u]0x%08x [%02u]0x%08x\n",
++		    slot[0], word[0], slot[1], word[1], slot[2], word[2],
++		    slot[3], word[3]);
++		if (n <= 0) {
++			break;
++		}
++		if ((uint32_t)n >= (uint32_t)(EP0_REPORT_SIZE - used)) {
++			used = EP0_REPORT_SIZE - 1;
++			break;
++		}
++		used += (uint32_t)n;
++	}
++	n = snprintf(ep0_report + used, EP0_REPORT_SIZE - used, "KEBAB EP0 END\n");
++	if (n > 0 && (uint32_t)n < EP0_REPORT_SIZE - used) used += (uint32_t)n;
++	return used;
++}
++
++/*
++ * Queue a fresh snapshot without recursively entering the console.
++ *
++ * EP0-PROBE.md specified a direct bulk-IN submit from the panic loop.  This
++ * rewrite makes the log pump the single owner of bulk IN (ep[].busy and
++ * tx_pending), so a second submit would race it and could drop log bytes.  The
++ * caller already owns the transport; appending the report to the log ring
++ * keeps the probe contract (the report follows any pending log DMA) and the
++ * next ud_poll_locked() drains it in order.  No printf and no second poller.
++ */
++static void
++kebab_usb_ep0_probe_send(void)
++{
++	/* Caller holds the transport, and the report follows all pending log DMA.
++	 * Append without calling the console hook or starting a second poller. */
++	if (ud.ep[EP_BULK_IN].busy || ud.tx_pending ||
++	    os_atomic_load(&ud.log_head, acquire) != os_atomic_load(&ud.log_tail, acquire)) return;
++	uint32_t cpu = (uint32_t)cpu_number() + 1;
++	if (!os_atomic_cmpxchg(&ud.log_busy, 0u, cpu, acquire)) return;
++	uint32_t len = kebab_usb_ep0_format();
++	uint32_t head = os_atomic_load(&ud.log_head, relaxed);
++	uint32_t tail = os_atomic_load(&ud.log_tail, acquire);
++	uint32_t free = (tail + LOG_RING_SIZE - head - 1) % LOG_RING_SIZE;
++	if (len <= free) {
++		for (uint32_t i = 0; i < len; i++) {
++			ud.log_ring[head] = ep0_report[i];
++			head = (head + 1) % LOG_RING_SIZE;
++		}
++		os_atomic_store(&ud.log_head, head, release);
++		ud.probe_requested = false;
++	}
++	os_atomic_store(&ud.log_busy, 0u, release);
++}
++
++
++/*
++ * Keep the pipe alive after a panic instead of letting the machine halt with a dead
++ * controller. panic_spin_forever() calls this terminal loop: the host
++ * can then reconnect, keep reading later console output, and the device no longer
++ * disappears the moment the panic report ends.
++ */
++void
++kebab_usb_panic_spin(void)
++{
++	(void)ml_set_interrupts_enabled(FALSE);
++	uint32_t cpu = (uint32_t)cpu_number() + 1;
++	if (!os_atomic_cmpxchg(&ud.panic_cpu, 0u, cpu, acq_rel)) {
++		/* A second/nested terminal spinner must not re-enter the transport. */
++		for (;;) delay(1000);
++	}
++	bool taken = false;
++	for (;;) {
++		if (!taken) {
++			taken = ud_panic_takeover();
++			if (!taken) { delay(1000); continue; }
++		}
++		boolean_t irq;
++		if (ud.running && ud_enter(&irq)) {
++			ud_poll_locked();
++			if (ud.probe_requested && ud.configured && !ud.dead)
++				kebab_usb_ep0_probe_send();
++			ud_leave(irq);
++		}
++		/*
++		 * Keep the KDP hand-back from 0099: a debugger that reconnects after
++		 * the panic parks here must not have its 0xFA CONNECT frame eaten as
++		 * console input.  Invoke it only after ud_leave(): re-entering KDP
++		 * calls back into kebab_usb_getc()/kebab_usb_log_flush(), which take
++		 * the same single-owner gate.
++		 */
++		if (kebab_usb_kdp_enabled() && kebab_usb_kdp_pending()) {
++#if CONFIG_SERIAL_KDP
++			extern boolean_t kdp_serial_panic_reenter(void);
++			(void)kdp_serial_panic_reenter();
++#endif
++		}
++		delay(1000);
++	}
++}
++
++#endif /* KEBAB */

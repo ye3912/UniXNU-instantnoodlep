@@ -1,0 +1,317 @@
+diff --git a/package/Scripts/smoke.sh b/package/Scripts/smoke.sh
+index 252be3c..55f8cf9 100755
+--- a/package/Scripts/smoke.sh
++++ b/package/Scripts/smoke.sh
+@@ -70,7 +70,7 @@ python3 "$ROOT/Scripts/qemu-run.py" "$SMOKE/esp-bare" --no-gop --timeout 40 \
+   --expect 'UNIXNU: config: none found, using built-in configuration' \
+   --expect 'UNIXNU: config: no boot entry found' \
+   --expect 'UNIXNU: ui: text console' \
+-  --expect "UNIXNU: menu: shown 3 entries, default 0 'exit'" \
++  --expect "UNIXNU: menu: shown 4 entries, default 0 'exit'" \
+   --expect 'UNIXNU: menu: timeout, booting default 0' \
+   --expect 'UNIXNU: action: exit' \
+   --reject 'ASSERT'
+diff --git a/profiles/os/ios-16.7.16-20H392/configs/ios16.config b/profiles/os/ios-16.7.16-20H392/configs/ios16.config
+new file mode 100644
+index 0000000..25e80c4
+--- /dev/null
++++ b/profiles/os/ios-16.7.16-20H392/configs/ios16.config
+@@ -0,0 +1,19 @@
++# iOS 16.7.16 / 20H392 build knobs for an IN2020 minimal kernel.
++#
++# First attempt (P1): compile the Darwin-22 kernel with the donor-derived prelink
++# bootstrap. Device services (UFS, display, AES, GPU) are deliberately off: they are
++# the P2-P6 work, and enabling them here would mix a bring-up failure with porting.
++CONFIG_XNU_CRYPTO_BOOTSTRAP="prelinked"
++CONFIG_XNU_SOURCE_PTHREAD=y
++CONFIG_XNU_SOURCE_CORECRYPTO14=y
++CONFIG_XNU_ARM_DT_PLATFORM=y
++CONFIG_XNU_ARMCPU=y
++CONFIG_XNU_NATIVE_ARCH_TIMER=y
++CONFIG_XNU_NATIVE_PAN=y
++CONFIG_XNU_TRUST_CACHE_RUNTIME=y
++CONFIG_XNU_NATIVE_UFS=n
++CONFIG_XNU_NATIVE_AES=n
++CONFIG_XNU_NATIVE_RAM_BLOCK=n
++CONFIG_XNU_NATIVE_LEGACY_DISPLAY=n
++CONFIG_XNU_NATIVE_ADRENO=n
++CONFIG_XNU_BOOT_PROGRESS=n
+diff --git a/profiles/os/ios-16.7.16-20H392/patches/xnu/series b/profiles/os/ios-16.7.16-20H392/patches/xnu/series
+new file mode 100644
+index 0000000..83523b6
+--- /dev/null
++++ b/profiles/os/ios-16.7.16-20H392/patches/xnu/series
+@@ -0,0 +1,3 @@
++# The iOS 16 series comes from the device repository: Darwin-22 enablement and the
++# board minimum for a different SM8250 board are listed in
++# patches/xnu-8796-20H392/series, with the audit in docs/ios16/gf-patch-audit.md.
+diff --git a/profiles/os/ios-16.7.16-20H392/profile.toml b/profiles/os/ios-16.7.16-20H392/profile.toml
+new file mode 100644
+index 0000000..c137cf9
+--- /dev/null
++++ b/profiles/os/ios-16.7.16-20H392/profile.toml
+@@ -0,0 +1,62 @@
++# IN2020 / iOS 16.7.16 (20H392) OS profile.
++#
++# Target: iPhone X userland (iPhone10,3 / D22AP) on OnePlus 8 Pro hardware.
++# Kernel: Apple OSS XNU 8796.141.3, Darwin 22.6.0, plain arm64, 16 KiB CPU page
++# (page size measured from the donor kernelcache: see docs/ios16/PAGE-GRANULARITY-AUDIT.md).
++# Prelink values are derived from the 20H392 kernelcache itself (docs/ios16/PRELINK-FACTS.md).
++
++["os"]
++"name" = "ios-16.7.16-20H392"
++"darwin" = "22.6.0"
++"xnu_version" = "8796.141.3"
++"xnu_revision" = "1b191cb58250d0705d8a51287127505aa4bc0789"
++"driverkit_tag" = "xnu-8796.121.2"
++"trustcache_tag" = "xnu-8796.101.5"
++# Family names only. The versioned header packs of the 21H461 profile do not carry over:
++# each interface version must be re-derived from the 20H392 kernelcache before it is used.
++"abi" = ["IOGPUFamily", "IOHIDFamily", "IOMobileGraphicsFamily"]
++
++["ipsw"]
++"url" = "https://updates.cdn-apple.com/2025FallFCS/fullrestores/122-77006/1158E502-D76D-4226-AA06-ED5E30CD1111/iPhone10,3,iPhone10,6_16.7.16_20H392_Restore.ipsw"
++"product" = "iPhone10,3"
++"version" = "16.7.16"
++"build" = "20H392"
++"device_class" = "d22ap"
++"chip_id" = 32789
++"board_id" = 6
++"fetch" = ["KernelCache", "DeviceTree", "StaticTrustCache", "Cryptex1,SystemTrustCache"]
++
++# Re-fetched members are pinned by the digests recorded in the donor manifests; the
++# kernelcache pin below is the one the prelink step re-checks.
++["ipsw"."sha256"]
++"087-86698-044.dmg" = "80f426d5b8fca8552f95be427434f1911dbb4c2c6d28aad94f2426ddd0c92483"
++"087-86593-047.dmg" = "9cd738f3b0169055549df84ad6d8d13e50a2da39af618ce0522ca4e06df86849"
++"087-86715-047.dmg" = "391f2df322c3172b021b2874f6da5c3e78b70b3df8f502e1a4af2b1d715c4608"
++
++["kernel"]
++
++# The prelink step re-links the components the kernel binds against onto the built kernel.
++# --slide places the relinked components immediately after the current native kernel.
++# It is a component relocation; it says nothing about CPU page size or hardware capability.
++# early_security_init is the AMFI policy-registration routine, stored unslid; emit_prelink
++# adds the slide itself.
++["kernel"."prelink"]
++"tool" = "kits/XnuPrelink/emit_prelink.py"
++"kernel" = "build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837/mach.development.bcm2837.unstripped"
++"kernelcache_sha256" = "2ec297bac95bcba01046fd0148e97e7e5885c05a6c18827f39f534ba375c1221"
++"slide" = "0x3438000"
++"early_security_init" = "com.apple.driver.AppleMobileFileIntegrity=0xfffffff005703c54"
++"roots" = [
++  "com.apple.iokit.IOStorageFamily",
++  "com.apple.iokit.IOCryptoAcceleratorFamily",
++  "com.apple.driver.AppleMobileFileIntegrity",
++  "com.apple.driver.ApplePMGR",
++  "com.apple.driver.AppleARMPlatform",
++  "com.apple.iokit.IOReportFamily",
++  "com.apple.iokit.IOSlowAdaptiveClockingFamily",
++  "com.apple.iokit.CoreAnalyticsFamily",
++  "com.apple.kec.corecrypto",
++  "com.apple.kec.pthread",
++  "com.apple.kext.CoreTrust",
++  "com.apple.security.AppleImage4",
++]
+diff --git a/scripts/build-libpthread-kernel.py b/scripts/build-libpthread-kernel.py
+index c6ac860..30e4e93 100644
+--- a/scripts/build-libpthread-kernel.py
++++ b/scripts/build-libpthread-kernel.py
+@@ -1,6 +1,7 @@
+ #!/usr/bin/env python3
+ """Build the matching Darwin 23 pthread kernel component and its real registration."""
+ import json
++import os
+ from pathlib import Path
+ import struct
+ import subprocess
+@@ -10,7 +11,9 @@ ROOT = Path(__file__).resolve().parents[1]
+ sys.path.insert(0, str(ROOT / 'scripts'))
+ from xnu_symbols import kernel_names
+ SOURCE = ROOT / 'refer/libpthread'
+-REVISION = 'c0e60fb5ecfc54cf379c261d3f9572cc22ded891'
++# The revision follows the XNU generation: 519.120.4 is the Darwin 23 pin and calls
++# callbacks 8796 does not declare. A profile may set XNU_LIBPTHREAD_REVISION.
++REVISION = os.environ.get('XNU_LIBPTHREAD_REVISION') or os.environ.get('UNIXNU_LIBPTHREAD_REVISION') or 'c0e60fb5ecfc54cf379c261d3f9572cc22ded891'
+ if subprocess.check_output(['git', '-C', SOURCE, 'rev-parse', 'HEAD'], text=True).strip() != REVISION:
+     raise SystemExit('Unexpected libpthread source revision')
+ if subprocess.check_output(['git', '-C', SOURCE, 'status', '--porcelain'], text=True):
+diff --git a/scripts/patch-xnu-entry-probe.py b/scripts/patch-xnu-entry-probe.py
+index 9e3e598..2393f08 100644
+--- a/scripts/patch-xnu-entry-probe.py
++++ b/scripts/patch-xnu-entry-probe.py
+@@ -309,15 +309,19 @@ def rebase(kernel, data):
+         for va in range(START_FIRST_CPU, START_FIRST_CPU + 0x1000, 4):
+             def instruction(at):
+                 return struct.unpack_from('<I', data, file_offset(at))[0]
+-            if (instruction(va) == 0xD5181000 and
+-                    instruction(va + 4) == 0xD5033FDF and
+-                    instruction(va + 0x20) == 0xD2A00600 and
++            if instruction(va) != 0xD5181000 or instruction(va + 4) != 0xD5033FDF:
++                continue
++            if (instruction(va + 0x20) == 0xD2A00600 and
+                     instruction(va + 0x24) == 0xD5181040):
+-                matches.append(va)
++                matches.append((va, va + 0x20))
++            elif tuple(instruction(va + offset) for offset in range(8, 0x2c, 4)) == (
++                    0xD5033F9F, 0xF2E00001, 0xF2C00001, 0xF2A68A81, 0xF28B27A1,
++                    0xEB01001F, 0x54000001, 0xD2A00600, 0xD5181040):
++                # Verified 8796 BCM2837 sequence; preserve the exact intervening instructions.
++                matches.append((va, va + 0x24))
+         if len(matches) != 1:
+             raise SystemExit('Require one verified SCTLR/ISB/CPACR entry sequence')
+-        MMU_ENABLE_VA = matches[0]
+-        AFTER_MMU_VA = MMU_ENABLE_VA + 0x20
++        MMU_ENABLE_VA, AFTER_MMU_VA = matches[0]
+     if '_panic' in names and '_vinfo' in names:
+         PANIC_VA = names['_panic']
+         # Board diagnostics seed this ABI-compatible prefix from valid console
+diff --git a/scripts/prepare-xnu-source.py b/scripts/prepare-xnu-source.py
+index 6949d26..6240726 100755
+--- a/scripts/prepare-xnu-source.py
++++ b/scripts/prepare-xnu-source.py
+@@ -1,6 +1,7 @@
+ #!/usr/bin/env python3
+ """Restore omitted DriverKit headers from Apple's earlier Darwin 23 source."""
+ import concurrent.futures
++import base64
+ import hashlib
+ import json
+ import os
+@@ -27,6 +28,18 @@ def fetch(url):
+         return response.read()
+ 
+ 
++def download(entry):
++    # raw.githubusercontent.com is unreachable behind TLS interception on some networks; the
++    # blob API returns the same content base64-encoded from a host that stays reachable.
++    if urllib.parse.urlsplit(entry['download_url']).hostname == 'raw.githubusercontent.com':
++        payload = json.loads(fetch(
++            "https://api.github.com/repos/apple-oss-distributions/xnu/git/blobs/" + entry['sha']))
++        if payload.get('encoding') != 'base64':
++            raise ValueError("Unexpected blob encoding for %s" % entry['sha'])
++        return base64.b64decode(payload['content'])
++    return fetch(entry['download_url'])
++
++
+ def restore(entry, destination=DESTINATION, tag=TAG):
+     if entry['type'] != 'file' or not entry['name'].endswith('.h'):
+         return None
+@@ -34,7 +47,7 @@ def restore(entry, destination=DESTINATION, tag=TAG):
+     target = destination / name
+     if target.exists():
+         return None
+-    data = fetch(entry['download_url'])
++    data = download(entry)
+     digest = hashlib.sha1(b'blob ' + str(len(data)).encode() + b'\0' + data).hexdigest()
+     if digest != entry['sha']:
+         raise ValueError(f'Git blob hash mismatch: {entry["name"]}')
+diff --git a/scripts/test-entry-probe-sequences.py b/scripts/test-entry-probe-sequences.py
+new file mode 100644
+index 0000000..c996cfe
+--- /dev/null
++++ b/scripts/test-entry-probe-sequences.py
+@@ -0,0 +1,74 @@
++"""Regression tests for the owning entry probe's verified MMU sequence discovery."""
++import os
++from pathlib import Path
++import struct
++import types
++import unittest
++from unittest.mock import patch
++
++
++SCRIPT = Path(os.environ.get('ENTRY_PROBE_SCRIPT',
++                             str(Path(__file__).with_name('patch-xnu-entry-probe.py'))))
++SEQUENCE_8796 = (0xD5181000, 0xD5033FDF, 0xD5033F9F, 0xF2E00001,
++                 0xF2C00001, 0xF2A68A81, 0xF28B27A1, 0xEB01001F,
++                 0x54000001, 0xD2A00600, 0xD5181040)
++NOP = 0xD503201F
++
++
++class SequenceDiscoveryTests(unittest.TestCase):
++    def setUp(self):
++        self.probe = types.ModuleType('entry_probe_under_test')
++        self.probe.__file__ = str(SCRIPT)
++        exec(compile(SCRIPT.read_text(), str(SCRIPT), 'exec'), self.probe.__dict__)
++        self.base = self.probe.START_FIRST_CPU
++        self.data = bytearray(0x2000)
++        self.probe.SEGMENTS[:] = [(self.base, len(self.data), 0, len(self.data))]
++
++    def write(self, offset, words):
++        struct.pack_into('<' + 'I' * len(words), self.data, offset, *words)
++
++    def discover(self):
++        with patch.object(self.probe, 'unixthread_pc', return_value=self.probe.ENTRY_VA), \
++                patch.object(self.probe, 'kernel_symbols',
++                             return_value={self.base: '_start_first_cpu'}):
++            self.probe.rebase(Path('unused-fixture.macho'), self.data)
++
++    def test_legacy_sequence_remains_supported(self):
++        words = [NOP] * 10
++        words[0:2] = SEQUENCE_8796[0:2]
++        words[8:10] = SEQUENCE_8796[-2:]
++        self.write(0x200, words)
++        self.discover()
++        self.assertEqual(self.probe.MMU_ENABLE_VA, self.base + 0x200)
++        self.assertEqual(self.probe.AFTER_MMU_VA, self.base + 0x220)
++
++    def test_verified_8796_sequence_is_supported(self):
++        self.write(0x200, SEQUENCE_8796)
++        self.discover()
++        self.assertEqual(self.probe.MMU_ENABLE_VA, self.base + 0x200)
++        self.assertEqual(self.probe.AFTER_MMU_VA, self.base + 0x224)
++
++    def test_each_8796_instruction_is_required(self):
++        for index in range(len(SEQUENCE_8796)):
++            with self.subTest(instruction=index):
++                self.data[:] = bytes(len(self.data))
++                words = list(SEQUENCE_8796)
++                words[index] = NOP
++                self.write(0x200, words)
++                with self.assertRaisesRegex(SystemExit, 'Require one verified'):
++                    self.discover()
++
++    def test_duplicate_verified_sequences_are_refused(self):
++        self.write(0x200, SEQUENCE_8796)
++        self.write(0x400, SEQUENCE_8796)
++        with self.assertRaisesRegex(SystemExit, 'Require one verified'):
++            self.discover()
++
++    def test_unknown_sequence_is_refused(self):
++        self.write(0x200, [NOP] * len(SEQUENCE_8796))
++        with self.assertRaisesRegex(SystemExit, 'Require one verified'):
++            self.discover()
++
++
++if __name__ == '__main__':
++    unittest.main()
+diff --git a/scripts/unixnu/bootimg.py b/scripts/unixnu/bootimg.py
+index 259fb29..a39dca8 100644
+--- a/scripts/unixnu/bootimg.py
++++ b/scripts/unixnu/bootimg.py
+@@ -26,10 +26,20 @@ def compile_shim(uefi, base, size, requires_header, scratch):
+     if not source.is_file():
+         raise Error(f'{source} missing: --uefi must be a Mu-Silicium checkout')
+     obj = scratch / 'shim.o'
+-    run([clang, '--target=aarch64-none-elf', '-c', f'-DFD_BASE={base}', f'-DFD_SIZE={size}',
+-         f'-DREQUIRES_KERNEL_HEADER={int(requires_header)}', source, '-o', obj], capture=True)
+-    run([objcopy, '-O', 'binary', obj, scratch / 'shim.bin'], capture=True)
+-    shim = (scratch / 'shim.bin').read_bytes()
++    def build(extra=()):
++        run([clang, '--target=aarch64-none-elf', '-c', f'-DFD_BASE={base}', f'-DFD_SIZE={size}',
++             f'-DREQUIRES_KERNEL_HEADER={int(requires_header)}', *extra, source, '-o', obj], capture=True)
++        run([objcopy, '-O', 'binary', obj, scratch / 'shim.bin'], capture=True)
++        return (scratch / 'shim.bin').read_bytes()
++    shim = build()
++    if requires_header:
++        # The image-size field is data, and objcopy -O binary does not relocate symbol
++        # references, so the total has to arrive as a constant. The first pass measures
++        # the shim; the second one states the total. Only the field's value changes.
++        first = len(shim)
++        shim = build((f'-DFD_IMAGE_SIZE={first + size}',))
++        if len(shim) != first:
++            raise Error(f'the shim changed length between passes ({first} -> {len(shim)})')
+     symbols = run([nm, '-n', obj], capture=True)
+     offset = next((int(line.split()[0], 16) for line in symbols.splitlines() if line.endswith(' _Payload')), None)
+     if offset != len(shim):

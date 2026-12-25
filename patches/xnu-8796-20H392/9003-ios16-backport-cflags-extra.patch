@@ -1,0 +1,24 @@
+--- a/makedefs/MakeInc.def
++++ b/makedefs/MakeInc.def
+@@ -558,6 +558,11 @@
+ endif
+ 
+ 
++# Any extra flags that get passed at the command line during build.
++ifeq ($(CFLAGS_EXTRA),)
++CFLAGS_EXTRA =
++endif
++
+ CFLAGS	= $(CFLAGS_GEN) \
+ 		  $($(addsuffix $(CURRENT_MACHINE_CONFIG),MACHINE_FLAGS_$(CURRENT_ARCH_CONFIG)_)) \
+ 		  $($(addsuffix $(CURRENT_ARCH_CONFIG),ARCH_FLAGS_)) \
+@@ -567,7 +572,8 @@
+ 		  $(DEPLOYMENT_TARGET_FLAGS) \
+ 		  $(DEPLOYMENT_TARGET_DEFINES) \
+ 		  $(BOUND_CHECKS_DEFINES) \
+-		  $(DEFINES)
++		  $(DEFINES) \
++		  $(CFLAGS_EXTRA)
+ 
+ #
+ # Default C++ flags

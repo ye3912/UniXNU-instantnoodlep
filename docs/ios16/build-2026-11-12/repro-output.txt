@@ -1,0 +1,29 @@
+repro-void-typeof.cpp:14:57: error: indirection not permitted on operand of type 'void *'
+   14 |                 static_assert(__builtin_types_compatible_p(__typeof__(*mem), T)
+      |                                                                       ^~~~
+repro-void-typeof.cpp:14:62: error: expected '(' for function-style cast or type construction
+   14 |                 static_assert(__builtin_types_compatible_p(__typeof__(*mem), T)
+      |                                                            ~~~~~~~~~~~~~~~~^
+repro-void-typeof.cpp:14:64: error: 'T' does not refer to a value
+   14 |                 static_assert(__builtin_types_compatible_p(__typeof__(*mem), T)
+      |                                                                              ^
+repro-void-typeof.cpp:7:17: note: declared here
+    7 | template <class T>
+      |                 ^
+repro-void-typeof.cpp:15:50: error: indirection not permitted on operand of type 'void *'
+   15 |                     || __builtin_types_compatible_p(__typeof__(*mem), void),
+      |                                                                ^~~~
+repro-void-typeof.cpp:15:55: error: expected '(' for function-style cast or type construction
+   15 |                     || __builtin_types_compatible_p(__typeof__(*mem), void),
+      |                                                     ~~~~~~~~~~~~~~~~^
+repro-void-typeof.cpp:15:61: error: expected '(' for function-style cast or type construction
+   15 |                     || __builtin_types_compatible_p(__typeof__(*mem), void),
+      |                                                                       ~~~~^
+repro-void-typeof.cpp:23:45: warning: 'operator new' should not return a null pointer unless it is declared 'throw()' or 'noexcept' [-Wnew-returns-null]
+   23 |         static void *operator new(unsigned long) { return nullptr; }
+      |                                                    ^
+repro-void-typeof.cpp:23:45: warning: 'operator new' should not return a null pointer unless it is declared 'throw()' or 'noexcept' [-Wnew-returns-null]
+repro-void-typeof.cpp:32:19: note: in instantiation of member function 'TypedOperatorsMixin<Widget>::operator new' requested here
+   32 |         Widget *widget = new Widget;
+      |                          ^
+2 warnings and 6 errors generated.

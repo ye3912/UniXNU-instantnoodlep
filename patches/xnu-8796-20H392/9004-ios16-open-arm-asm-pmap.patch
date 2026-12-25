@@ -1,0 +1,8 @@
+--- a/config/MASTER.arm64.bcm2837
++++ b/config/MASTER.arm64.bcm2837
+@@ -94,3 +94,5 @@
+ options   CONFIG_KERNEL_INTEGRITY		# <kernel_integrity>
+ options   CONFIG_UBSAN_MINIMAL		# <ubsan_minimal>
+ options   CONFIG_KERNEL_TBI	# <kernel_tbi>
++options   NOS_ARM_ASM		# <nos_arm_asm> open-source arm64 asm for a non-Apple platform
++options   NOS_ARM_PMAP		# <nos_arm_pmap> open-source pmap (vm_first_phys, cache paths)

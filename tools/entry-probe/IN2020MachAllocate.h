@@ -1,0 +1,31 @@
+/* SPDX-License-Identifier: MIT */
+#ifndef IN2020_MACH_ALLOCATE_H
+#define IN2020_MACH_ALLOCATE_H
+
+enum in2020_alloc_phase {
+    IN2020_ALLOC_ENTER,
+    IN2020_ALLOC_ARGS,
+    IN2020_ALLOC_DISPATCH,
+    IN2020_ALLOC_PORT,
+    IN2020_ALLOC_PORT_RESULT,
+    IN2020_ALLOC_COPYIN,
+    IN2020_ALLOC_VM,
+    IN2020_ALLOC_MAP_LOCK,
+    IN2020_ALLOC_MAP_LOCKED,
+    IN2020_ALLOC_MAP_SPACE,
+    IN2020_ALLOC_MAP_INSERT,
+    IN2020_ALLOC_MAP_INSERTED,
+    IN2020_ALLOC_MAP_EXIT,
+    IN2020_ALLOC_VM_RESULT,
+    IN2020_ALLOC_COPYOUT,
+    IN2020_ALLOC_HANDLER_RESULT,
+    IN2020_ALLOC_RETURN,
+    IN2020_ALLOC_RESUME,
+};
+
+void in2020_alloc_begin(void);
+void in2020_alloc_note(enum in2020_alloc_phase phase, int result, uint64_t value);
+void in2020_alloc_resume(void);
+void in2020_alloc_report(void);
+
+#endif
