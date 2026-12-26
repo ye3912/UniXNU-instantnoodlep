@@ -1,0 +1,48 @@
+name: Build ShengAudio HAL (iOS 16 arm64)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [hal-r406]
+    paths:
+      - 'hal/**'
+      - 'package/ShengAudioAbi.h'
+      - 'scripts/build-sheng-audio-hal.py'
+      - '.github/workflows/build-sheng-audio-hal.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build-hal:
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and ad-hoc sign ShengAudio.driver (4 KiB pages)
+        env:
+          UNIXNU_PAGE_SIZE: "4096"
+        run: |
+          python3 scripts/build-sheng-audio-hal.py out arm64-apple-ios17.0
+          (cd out && shasum -a 256 ShengAudio.driver/ShengAudio ShengAudio.driver/Info.plist ShengAudio.driver/_CodeSignature/CodeResources trust.json > SHA256SUMS.txt)
+          cat out/SHA256SUMS.txt
+          cat out/trust.json
+      - name: Publish built HAL bundle to hal-r406-out branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          REMOTE_URL="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          rm -rf pub && mkdir pub
+          cp -R out/ShengAudio.driver out/trust.json out/SHA256SUMS.txt pub/
+          cd pub
+          git init -b hal-r406-out
+          git config user.name "ye3912"
+          git config user.email "2966443912@qq.com"
+          git add .
+          git commit -m "build(hal): r406 ShengAudio.driver (${GITHUB_SHA::10}, run ${GITHUB_RUN_ID})"
+          git push --force "${REMOTE_URL}" hal-r406-out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sheng-audio-hal-20h392-r406
+          path: out/
+          retention-days: 7
