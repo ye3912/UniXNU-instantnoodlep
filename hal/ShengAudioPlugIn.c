@@ -268,6 +268,7 @@ static void keepImageResident(void) {
     }
 }
 
+static OSStatus (*gRealGet)(AudioObjectID, const AudioObjectPropertyAddress *, UInt32, const void *, UInt32 *, void *);
 static void runHalDump(const char *tag) {
     if (!gControl) return;
     char buf[SHENG_AUDIO_HAL_DUMP_BYTES];
@@ -304,16 +305,16 @@ static void runHalDump(const char *tag) {
     typedef OSStatus (*GetFn)(AudioObjectID, const AudioObjectPropertyAddress *, UInt32, const void *, UInt32 *, void *);
     GetFn getFn = gRealGet ? gRealGet : (GetFn)dlsym(RTLD_DEFAULT, "AudioObjectGetPropertyData");
     if (getFn) {
-        AudioObjectID devs[16] = {};
+        AudioObjectID devs[16] = {0};
         UInt32 sz = sizeof(devs);
-        AudioObjectPropertyAddress a = {kAudioHardwarePropertyDevices, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain};
-        OSStatus r = getFn(kAudioObjectSystemObject, &a, 0, NULL, &sz, devs);
+        AudioObjectPropertyAddress a = {'dev#', kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain};
+        OSStatus r = getFn(1u, &a, 0, NULL, &sz, devs);
         UInt32 nd = (r == 0) ? (sz / (UInt32)sizeof(AudioObjectID)) : 0;
         AudioObjectID defO = 0, defI = 0;
-        a.mSelector = kAudioHardwarePropertyDefaultOutputDevice; sz = sizeof(defO);
-        (void)getFn(kAudioObjectSystemObject, &a, 0, NULL, &sz, &defO);
-        a.mSelector = kAudioHardwarePropertyDefaultInputDevice; sz = sizeof(defI);
-        (void)getFn(kAudioObjectSystemObject, &a, 0, NULL, &sz, &defI);
+        a.mSelector = 'dOut'; sz = sizeof(defO);
+        (void)getFn(1u, &a, 0, NULL, &sz, &defO);
+        a.mSelector = 'dIn '; sz = sizeof(defI);
+        (void)getFn(1u, &a, 0, NULL, &sz, &defI);
         dumpAppend(buf, sizeof(buf), &pos, "DEV n=%u r=%d defO=%u defI=%u\n", nd, (int)r, defO, defI);
         for (UInt32 i = 0; i < nd && i < 12; ++i) {
             AudioObjectID d = devs[i];
@@ -329,7 +330,7 @@ static void runHalDump(const char *tag) {
             if (getFn(d, &a, 0, NULL, &sz, &cs) == 0 && cs) { cfToCompactCString(cs, uid, sizeof(uid)); CFRelease(cs); }
             a.mSelector = kAudioObjectPropertyName; sz = sizeof(cs); cs = NULL;
             if (getFn(d, &a, 0, NULL, &sz, &cs) == 0 && cs) { cfToCompactCString(cs, nm, sizeof(nm)); CFRelease(cs); }
-            AudioObjectID st[4] = {}, ctr[8] = {};
+            AudioObjectID st[4] = {0}, ctr[8] = {0};
             UInt32 ssz = sizeof(st), csz = sizeof(ctr), nO = 0, nI = 0, nC = 0;
             a.mScope = kAudioObjectPropertyScopeOutput; a.mSelector = kAudioDevicePropertyStreams;
             if (getFn(d, &a, 0, NULL, &ssz, st) == 0) nO = ssz / 4u;
@@ -337,12 +338,12 @@ static void runHalDump(const char *tag) {
             if (getFn(d, &a, 0, NULL, &ssz, st) == 0) nI = ssz / 4u;
             a.mScope = kAudioObjectPropertyScopeGlobal; a.mSelector = kAudioObjectPropertyControlList;
             if (getFn(d, &a, 0, NULL, &csz, ctr) == 0) nC = csz / 4u;
-            UInt32 ds[4] = {}, dsz = sizeof(ds), dcur = 0, dcsz = sizeof(dcur);
+            UInt32 ds[4] = {0}, dsz = sizeof(ds), dcur = 0, dcsz = sizeof(dcur);
             a.mScope = kAudioObjectPropertyScopeOutput;
             a.mSelector = 'ssc#'; OSStatus dsr = getFn(d, &a, 0, NULL, &dsz, ds);
             UInt32 nds = (dsr == 0) ? (dsz / 4u) : 0;
             a.mSelector = 'ssrc'; (void)getFn(d, &a, 0, NULL, &dcsz, &dcur);
-            UInt32 ids[4] = {}, idsz = sizeof(ids), icur = 0, icsz = sizeof(icur);
+            UInt32 ids[4] = {0}, idsz = sizeof(ids), icur = 0, icsz = sizeof(icur);
             a.mScope = kAudioObjectPropertyScopeInput;
             a.mSelector = 'ssc#'; OSStatus idsr = getFn(d, &a, 0, NULL, &idsz, ids);
             UInt32 nids = (idsr == 0) ? (idsz / 4u) : 0;
@@ -373,7 +374,7 @@ static void runHalDump(const char *tag) {
             if (sc) {
                 void *ar = m1(sc, gSel("attributeForKey:"), (void *)CFSTR("ActiveAudioRoute"));
                 if (ar) {
-                    char tmp[96] = {};
+                    char tmp[96] = {0};
                     cfToCompactCString((CFStringRef)ar, tmp, sizeof(tmp));
                     dumpAppend(buf, sizeof(buf), &pos, "AR=%s\n", tmp);
                 } else dumpAppend(buf, sizeof(buf), &pos, "AR=nil\n");
@@ -381,7 +382,7 @@ static void runHalDump(const char *tag) {
                 if (pr) {
                     void *desc = m0(pr, gSel("description"));
                     if (desc) {
-                        char tmp[1024] = {};
+                        char tmp[1024] = {0};
                         cfToCompactCString((CFStringRef)desc, tmp, sizeof(tmp));
                         dumpAppend(buf, sizeof(buf), &pos, "PR=%s\n", tmp);
                     } else dumpAppend(buf, sizeof(buf), &pos, "PR=nodesc\n");
@@ -960,7 +961,6 @@ static OSStatus GetPropertyData(AudioServerPlugInDriverRef d, AudioObjectID o, p
 #include <mach-o/loader.h>
 #include <mach-o/nlist.h>
 #include <sys/mman.h>
-static OSStatus (*gRealGet)(AudioObjectID, const AudioObjectPropertyAddress *, UInt32, const void *, UInt32 *, void *);
 static OSStatus (*gRealGetSize)(AudioObjectID, const AudioObjectPropertyAddress *, UInt32, const void *, UInt32 *);
 static Boolean (*gRealHas)(AudioObjectID, const AudioObjectPropertyAddress *);
 static void (*gRealThrow)(void *, void *, void (*)(void *));
