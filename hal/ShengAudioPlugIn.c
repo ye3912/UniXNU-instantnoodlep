@@ -18,7 +18,11 @@
 #include <stddef.h>
 #include <pthread.h>
 #include <stdatomic.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 #include <os/log.h>
 #include "ShengAudioAbi.h"
 #include "ShengAudioVolume.h"
@@ -27,7 +31,7 @@
 enum {
     kPlugIn = kAudioObjectPlugInObject,
     kDevice = 2, kOutStream = 3, kInStream = 4, kVolume = 5, kInVolume = 6, kMute = 7,
-    kOutDataSource = 8,
+    kOutDataSource = 8, kInDataSource = 9,
     kReceiverDev = 10, kRcvOutStream = 11, kRcvInStream = 12, kRcvVolume = 13, kRcvMute = 14, kRcvInVolume = 15
 };
 enum {
@@ -36,11 +40,18 @@ enum {
     kShengAudioRouteValid   = 1u << 6
 };
 enum {
-    kShengHalFlagDataSource  = 1u << 0, // expose Receiver/Speaker DataSource on kDevice
-    kShengHalFlagReceiverDev = 1u << 1, // expose 2nd full-duplex Receiver device
-    kShengHalFlagBuiltIn     = 1u << 2  // experimental BuiltIn transport (default Thunderbolt)
+    kShengHalFlagDataSource  = 1u << 0,
+    kShengHalFlagReceiverDev = 1u << 1,
+    kShengHalFlagBuiltIn     = 1u << 2,
+    kShengHalFlagCanonDs     = 1u << 3, // use ispk/rcvr + input imic
+    kShengHalFlagVirtual     = 1u << 4,
+    kShengHalFlagBluetooth   = 1u << 5
 };
-enum {kDataSourceReceiver = 'rcv ', kDataSourceSpeaker = 'spkr'};
+#define SHENG_AUDIO_HAL_DUMP_REQ_OFFSET 132u
+#define SHENG_AUDIO_HAL_DUMP_ACK_OFFSET 136u
+#define SHENG_AUDIO_HAL_DUMP_OFFSET 256u
+#define SHENG_AUDIO_HAL_DUMP_BYTES  1760u
+enum {kDataSourceReceiver = 'rcv ', kDataSourceSpeaker = 'spkr', kDataSourceCanonRcv = 'rcvr', kDataSourceCanonSpk = 'ispk', kDataSourceIntMic = 'imic'};
 #define kPlugInBundleID "org.unixnu.sheng.audio"
 #define kDeviceUID "ShengAudioDevice"
 #define kModelUID "ShengAudioModel"
@@ -68,8 +79,58 @@ static _Atomic(Float32) gVolume = 1.0f;   // the volume control's scalar (slider
 static _Atomic(Float32) gInVolume = SHENG_AUDIO_MIC_DEFAULT_SCALAR;   // microphone input gain scalar (0.75 = 0 dB)
 static _Atomic(UInt32) gMuted = 0;   // output mute control (0 = unmuted, 1 = muted)
 static inline Boolean hasDsFlag(void) { return (atomic_load_explicit(&gHalFlags, memory_order_acquire) & kShengHalFlagDataSource) != 0; }
+static inline Boolean hasCanonDs(void) { return (atomic_load_explicit(&gHalFlags, memory_order_acquire) & kShengHalFlagCanonDs) != 0; }
 static inline Boolean hasRcvDev(void) { return (atomic_load_explicit(&gHalFlags, memory_order_acquire) & kShengHalFlagReceiverDev) != 0; }
-static inline UInt32 transportType(void) { return (atomic_load_explicit(&gHalFlags, memory_order_acquire) & kShengHalFlagBuiltIn) ? kAudioDeviceTransportTypeBuiltIn : kAudioDeviceTransportTypeThunderbolt; }
+static inline UInt32 dsRcvId(void) { return hasCanonDs() ? kDataSourceCanonRcv : kDataSourceReceiver; }
+static inline UInt32 dsSpkId(void) { return hasCanonDs() ? kDataSourceCanonSpk : kDataSourceSpeaker; }
+static inline UInt32 transportType(void) {
+    const UInt32 f = atomic_load_explicit(&gHalFlags, memory_order_acquire);
+    if (f & kShengHalFlagBuiltIn) return kAudioDeviceTransportTypeBuiltIn;
+    if (f & kShengHalFlagVirtual) return kAudioDeviceTransportTypeVirtual;
+    if (f & kShengHalFlagBluetooth) return kAudioDeviceTransportTypeBluetooth;
+    return kAudioDeviceTransportTypeThunderbolt;
+}
+static atomic_uint gDumpSeq = 0;
+static atomic_uint gSetHistCount = 0;
+static struct { UInt32 obj, sel, sc, val; OSStatus err; } gSetHist[8];
+static void recordSetHist(AudioObjectID o, const AudioObjectPropertyAddress *a, UInt32 size, const void *data, OSStatus r) {
+    UInt32 v = 0;
+    if (data && size >= sizeof(UInt32)) memcpy(&v, data, sizeof(UInt32));
+    const unsigned idx = atomic_fetch_add(&gSetHistCount, 1) & 7u;
+    gSetHist[idx].obj = o; gSetHist[idx].sel = a->mSelector; gSetHist[idx].sc = a->mScope; gSetHist[idx].val = v; gSetHist[idx].err = r;
+}
+static void dumpAppend(char *buf, size_t cap, size_t *pos, const char *fmt, ...) __attribute__((format(printf, 4, 5)));
+static void dumpAppend(char *buf, size_t cap, size_t *pos, const char *fmt, ...) {
+    if (*pos + 1 >= cap) return;
+    va_list ap; va_start(ap, fmt);
+    int n = vsnprintf(buf + *pos, cap - *pos, fmt, ap);
+    va_end(ap);
+    if (n > 0) *pos = (*pos + (size_t)n < cap) ? (*pos + (size_t)n) : (cap - 1);
+}
+static size_t cfToCompactCString(CFStringRef cs, char *out, size_t cap) {
+    if (!cs || !out || cap == 0 || CFGetTypeID(cs) != CFStringGetTypeID()) { if (out && cap) out[0] = '\0'; return 0; }
+    char raw[1600];
+    CFIndex used = 0;
+    (void)CFStringGetBytes(cs, CFRangeMake(0, CFStringGetLength(cs)), kCFStringEncodingUTF8, '?', false, (UInt8 *)raw, (CFIndex)(sizeof(raw) - 1), &used);
+    if (used < 0) used = 0;
+    raw[used] = '\0';
+    size_t w = 0; int prevSpace = 1;
+    for (CFIndex i = 0; i < used && w + 1 < cap; ++i) {
+        char ch = raw[i];
+        if (ch == '\n' || ch == '\r' || ch == '\t' || ch == ' ') {
+            if (!prevSpace && w > 0) {
+                const char prev = out[w - 1];
+                if (prev != '{' && prev != '(' && prev != '=' && prev != ';' && prev != ',') { out[w++] = ' '; prevSpace = 1; }
+            }
+            continue;
+        }
+        if ((ch == '=' || ch == ';' || ch == ',' || ch == '}' || ch == ')' || ch == '{' || ch == '(') && w > 0 && out[w - 1] == ' ') w--;
+        out[w++] = ch; prevSpace = 0;
+    }
+    while (w > 0 && out[w - 1] == ' ') w--;
+    out[w] = '\0';
+    return w;
+}
 static void publishRouteState(Boolean speaker) {
     if (!gControl) return;
     const uint32_t setBits = kShengAudioRouteValid | (speaker ? kShengAudioRouteSpeaker : 0u);
@@ -116,6 +177,7 @@ static int connectService(void) {
     if (c->magic != SHENG_AUDIO_MAGIC || (c->version != 1u && c->version != SHENG_AUDIO_VERSION)) {IOServiceClose(gConnect); gConnect = 0; return -1;}
     gOut = out; gIn = in; gControl = c;
     atomic_store_explicit(&gHalFlags, __atomic_load_n((volatile uint32_t *)((uint8_t *)c + SHENG_AUDIO_HAL_FLAGS_OFFSET), __ATOMIC_ACQUIRE), memory_order_release);
+    atomic_store_explicit(&gOutSource, dsRcvId(), memory_order_release);
     __atomic_store_n(&c->effects_mode, 0, __ATOMIC_RELEASE);
     syncMutedState();
     gHostTicksPerFrame = (Float64)c->ticks_per_frame_q32 / 4294967296.0;
@@ -205,6 +267,153 @@ static void keepImageResident(void) {
         (void)mlock((const void *)(uintptr_t)(segment->vmaddr + (uint64_t)slide), (size_t)segment->vmsize);
     }
 }
+
+static void runHalDump(const char *tag) {
+    if (!gControl) return;
+    char buf[SHENG_AUDIO_HAL_DUMP_BYTES];
+    size_t pos = 0;
+    buf[0] = '\0';
+    const unsigned seq = atomic_fetch_add(&gDumpSeq, 1) + 1;
+    const char *prog = getprogname();
+    ShengAudioDiag *diag = (ShengAudioDiag *)((uint8_t *)gControl + SHENG_AUDIO_DIAG_OFFSET);
+    dumpAppend(buf, sizeof(buf), &pos, "D#%u(%s) p=%s fl=0x%x io=%u st=0x%x v=%u(n=%u) m=%u ods=%x\n",
+               seq, tag, prog ? prog : "?",
+               atomic_load_explicit(&gHalFlags, memory_order_acquire), gIoUsers,
+               __atomic_load_n(&gControl->state, __ATOMIC_ACQUIRE),
+               (unsigned)(atomic_load_explicit(&gVolume, memory_order_acquire) * 1000.0f),
+               diag->volume_sets,
+               atomic_load_explicit(&gMuted, memory_order_acquire),
+               atomic_load_explicit(&gOutSource, memory_order_acquire));
+    const unsigned shn = atomic_load_explicit(&gSetHistCount, memory_order_acquire);
+    if (shn > 0) {
+        dumpAppend(buf, sizeof(buf), &pos, "SET(%u):", shn);
+        const unsigned start = shn > 6 ? shn - 6 : 0;
+        for (unsigned i = start; i < shn; ++i) {
+            const unsigned k = i & 7u;
+            const UInt32 sel = gSetHist[k].sel;
+            dumpAppend(buf, sizeof(buf), &pos, " %u:%c%c%c%c=0x%x(r%d)",
+                       gSetHist[k].obj,
+                       (char)((sel>>24)>=32&&(sel>>24)<127?(sel>>24):'.'),
+                       (char)(((sel>>16)&0xff)>=32&&((sel>>16)&0xff)<127?((sel>>16)&0xff):'.'),
+                       (char)(((sel>>8)&0xff)>=32&&((sel>>8)&0xff)<127?((sel>>8)&0xff):'.'),
+                       (char)((sel&0xff)>=32&&(sel&0xff)<127?(sel&0xff):'.'),
+                       gSetHist[k].val, (int)gSetHist[k].err);
+        }
+        dumpAppend(buf, sizeof(buf), &pos, "\n");
+    }
+    typedef OSStatus (*GetFn)(AudioObjectID, const AudioObjectPropertyAddress *, UInt32, const void *, UInt32 *, void *);
+    GetFn getFn = gRealGet ? gRealGet : (GetFn)dlsym(RTLD_DEFAULT, "AudioObjectGetPropertyData");
+    if (getFn) {
+        AudioObjectID devs[16] = {};
+        UInt32 sz = sizeof(devs);
+        AudioObjectPropertyAddress a = {kAudioHardwarePropertyDevices, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain};
+        OSStatus r = getFn(kAudioObjectSystemObject, &a, 0, NULL, &sz, devs);
+        UInt32 nd = (r == 0) ? (sz / (UInt32)sizeof(AudioObjectID)) : 0;
+        AudioObjectID defO = 0, defI = 0;
+        a.mSelector = kAudioHardwarePropertyDefaultOutputDevice; sz = sizeof(defO);
+        (void)getFn(kAudioObjectSystemObject, &a, 0, NULL, &sz, &defO);
+        a.mSelector = kAudioHardwarePropertyDefaultInputDevice; sz = sizeof(defI);
+        (void)getFn(kAudioObjectSystemObject, &a, 0, NULL, &sz, &defI);
+        dumpAppend(buf, sizeof(buf), &pos, "DEV n=%u r=%d defO=%u defI=%u\n", nd, (int)r, defO, defI);
+        for (UInt32 i = 0; i < nd && i < 12; ++i) {
+            AudioObjectID d = devs[i];
+            UInt32 tr = 0, hid = 0;
+            char uid[64] = "-", nm[48] = "-";
+            CFStringRef cs = NULL;
+            a.mScope = kAudioObjectPropertyScopeGlobal;
+            a.mSelector = kAudioDevicePropertyTransportType; sz = sizeof(tr);
+            (void)getFn(d, &a, 0, NULL, &sz, &tr);
+            a.mSelector = kAudioDevicePropertyIsHidden; sz = sizeof(hid);
+            (void)getFn(d, &a, 0, NULL, &sz, &hid);
+            a.mSelector = kAudioDevicePropertyDeviceUID; sz = sizeof(cs); cs = NULL;
+            if (getFn(d, &a, 0, NULL, &sz, &cs) == 0 && cs) { cfToCompactCString(cs, uid, sizeof(uid)); CFRelease(cs); }
+            a.mSelector = kAudioObjectPropertyName; sz = sizeof(cs); cs = NULL;
+            if (getFn(d, &a, 0, NULL, &sz, &cs) == 0 && cs) { cfToCompactCString(cs, nm, sizeof(nm)); CFRelease(cs); }
+            AudioObjectID st[4] = {}, ctr[8] = {};
+            UInt32 ssz = sizeof(st), csz = sizeof(ctr), nO = 0, nI = 0, nC = 0;
+            a.mScope = kAudioObjectPropertyScopeOutput; a.mSelector = kAudioDevicePropertyStreams;
+            if (getFn(d, &a, 0, NULL, &ssz, st) == 0) nO = ssz / 4u;
+            a.mScope = kAudioObjectPropertyScopeInput; ssz = sizeof(st);
+            if (getFn(d, &a, 0, NULL, &ssz, st) == 0) nI = ssz / 4u;
+            a.mScope = kAudioObjectPropertyScopeGlobal; a.mSelector = kAudioObjectPropertyControlList;
+            if (getFn(d, &a, 0, NULL, &csz, ctr) == 0) nC = csz / 4u;
+            UInt32 ds[4] = {}, dsz = sizeof(ds), dcur = 0, dcsz = sizeof(dcur);
+            a.mScope = kAudioObjectPropertyScopeOutput;
+            a.mSelector = 'ssc#'; OSStatus dsr = getFn(d, &a, 0, NULL, &dsz, ds);
+            UInt32 nds = (dsr == 0) ? (dsz / 4u) : 0;
+            a.mSelector = 'ssrc'; (void)getFn(d, &a, 0, NULL, &dcsz, &dcur);
+            UInt32 ids[4] = {}, idsz = sizeof(ids), icur = 0, icsz = sizeof(icur);
+            a.mScope = kAudioObjectPropertyScopeInput;
+            a.mSelector = 'ssc#'; OSStatus idsr = getFn(d, &a, 0, NULL, &idsz, ids);
+            UInt32 nids = (idsr == 0) ? (idsz / 4u) : 0;
+            a.mSelector = 'ssrc'; (void)getFn(d, &a, 0, NULL, &icsz, &icur);
+            dumpAppend(buf, sizeof(buf), &pos,
+                       "[%u]%c%c%c%c h%u o%ui%uc%u '%s' u=%s od=%u(%x,%x)/%x id=%u(%x)/%x\n",
+                       d,
+                       (char)((tr>>24)>=32&&(tr>>24)<127?(tr>>24):'.'),
+                       (char)(((tr>>16)&0xff)>=32&&((tr>>16)&0xff)<127?((tr>>16)&0xff):'.'),
+                       (char)(((tr>>8)&0xff)>=32&&((tr>>8)&0xff)<127?((tr>>8)&0xff):'.'),
+                       (char)((tr&0xff)>=32&&(tr&0xff)<127?(tr&0xff):'.'),
+                       hid, nO, nI, nC, nm, uid, nds, ds[0], ds[1], dcur, nids, ids[0], icur);
+        }
+    }
+    typedef void *(*GetClassFn)(const char *);
+    typedef void *(*SelFn)(const char *);
+    typedef void *(*Msg0Fn)(void *, void *);
+    typedef void *(*Msg1Fn)(void *, void *, void *);
+    GetClassFn gCls = (GetClassFn)dlsym(RTLD_DEFAULT, "objc_getClass");
+    SelFn gSel = (SelFn)dlsym(RTLD_DEFAULT, "sel_registerName");
+    void *msgSym = dlsym(RTLD_DEFAULT, "objc_msgSend");
+    if (gCls && gSel && msgSym) {
+        void *cls = gCls("AVSystemController");
+        if (cls) {
+            Msg0Fn m0 = (Msg0Fn)msgSym;
+            Msg1Fn m1 = (Msg1Fn)msgSym;
+            void *sc = m0(cls, gSel("sharedAVSystemController"));
+            if (sc) {
+                void *ar = m1(sc, gSel("attributeForKey:"), (void *)CFSTR("ActiveAudioRoute"));
+                if (ar) {
+                    char tmp[96] = {};
+                    cfToCompactCString((CFStringRef)ar, tmp, sizeof(tmp));
+                    dumpAppend(buf, sizeof(buf), &pos, "AR=%s\n", tmp);
+                } else dumpAppend(buf, sizeof(buf), &pos, "AR=nil\n");
+                void *pr = m1(sc, gSel("attributeForKey:"), (void *)CFSTR("PickableRoutes"));
+                if (pr) {
+                    void *desc = m0(pr, gSel("description"));
+                    if (desc) {
+                        char tmp[1024] = {};
+                        cfToCompactCString((CFStringRef)desc, tmp, sizeof(tmp));
+                        dumpAppend(buf, sizeof(buf), &pos, "PR=%s\n", tmp);
+                    } else dumpAppend(buf, sizeof(buf), &pos, "PR=nodesc\n");
+                } else dumpAppend(buf, sizeof(buf), &pos, "PR=nil\n");
+            } else dumpAppend(buf, sizeof(buf), &pos, "AVSC=nil\n");
+        } else dumpAppend(buf, sizeof(buf), &pos, "AVSC=no-class\n");
+    } else dumpAppend(buf, sizeof(buf), &pos, "OBJC=missing\n");
+    char *dst = (char *)gControl + SHENG_AUDIO_HAL_DUMP_OFFSET;
+    memcpy(dst, buf, pos);
+    dst[pos] = '\0';
+}
+static void *dumpThread(void *arg) {
+    (void)arg;
+    sleep(6);
+    runHalDump("boot6");
+    volatile uint32_t *reqp = (volatile uint32_t *)((uint8_t *)gControl + SHENG_AUDIO_HAL_DUMP_REQ_OFFSET);
+    volatile uint32_t *ackp = (volatile uint32_t *)((uint8_t *)gControl + SHENG_AUDIO_HAL_DUMP_ACK_OFFSET);
+    uint32_t lastAck = 0;
+    unsigned ticks = 0;
+    for (;;) {
+        usleep(250000);
+        if (++ticks == 56) runHalDump("boot20");
+        const uint32_t req = __atomic_load_n(reqp, __ATOMIC_ACQUIRE);
+        if (req != lastAck) {
+            runHalDump("req");
+            lastAck = req;
+            __atomic_store_n(ackp, req, __ATOMIC_RELEASE);
+        }
+    }
+    return NULL;
+}
+
 static OSStatus Initialize(AudioServerPlugInDriverRef d, AudioServerPlugInHostRef host) {
     keepImageResident();
     (void)d;
@@ -218,6 +427,8 @@ static OSStatus Initialize(AudioServerPlugInDriverRef d, AudioServerPlugInHostRe
         ShengAudioDiag *diag = (ShengAudioDiag *)((uint8_t *)gControl + SHENG_AUDIO_DIAG_OFFSET);
         diag->loads += 1;
         diag->volume_milli = (UInt32)(gVolume * 1000.0f);
+        pthread_t th;
+        if (pthread_create(&th, NULL, dumpThread, NULL) == 0) pthread_detach(th);
     }
     return 0;
 }
@@ -285,9 +496,9 @@ static OSStatus setProperty(AudioObjectID o, const AudioObjectPropertyAddress *a
                         (o == kDevice && a->mSelector == 'ssrc'))) {
         if (size < sizeof(UInt32) || !data) return kAudioHardwareBadPropertySizeError;
         const UInt32 src = *(const UInt32 *)data;
-        if (src != kDataSourceReceiver && src != kDataSourceSpeaker) return kAudioHardwareIllegalOperationError;
+        if (src != dsRcvId() && src != dsSpkId()) return kAudioHardwareIllegalOperationError;
         const UInt32 prev = atomic_exchange_explicit(&gOutSource, src, memory_order_acq_rel);
-        publishRouteState(src == kDataSourceSpeaker);
+        publishRouteState(src == dsSpkId());
         if (prev != src && gHost) {
             AudioObjectPropertyAddress c1 = {kAudioSelectorControlPropertyCurrentItem, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain};
             AudioObjectPropertyAddress c2 = {'ssrc', kAudioObjectPropertyScopeOutput, kAudioObjectPropertyElementMain};
@@ -359,6 +570,7 @@ static OSStatus SetPropertyData(AudioServerPlugInDriverRef d, AudioObjectID o, p
                                 const void *q, UInt32 size, const void *data) {
     (void)d; (void)pid; (void)qs; (void)q;
     const OSStatus r = setProperty(o, a, size, data);
+    recordSetHist(o, a, size, data, r);
     trace(o, a, 1, r);
     return r;
 }
@@ -372,7 +584,7 @@ static OSStatus GetPropertyDataSize(AudioServerPlugInDriverRef d, AudioObjectID 
                                     UInt32 qs, const void *q, UInt32 *size) {
     if(o==kDevice && a->mSelector==SHENG_AUDIO_EFFECTS_PROPERTY) {*size=sizeof(CFPropertyListRef);return 0;}
     if(hasDsFlag() && o==kDevice && a->mScope==kAudioObjectPropertyScopeOutput && a->mSelector=='lscn') {*size=sizeof(AudioValueTranslation);return 0;}
-    if(hasDsFlag() && o==kOutDataSource && a->mSelector==kAudioSelectorControlPropertyItemName) {*size=sizeof(CFStringRef);return 0;}
+    if(hasDsFlag() && (o==kOutDataSource || o==kInDataSource) && a->mSelector==kAudioSelectorControlPropertyItemName) {*size=sizeof(CFStringRef);return 0;}
     UInt8 scratch[1024];
     UInt32 written = 0;
     OSStatus r = GetPropertyData(d, o, pid, a, qs, q, sizeof scratch, &written, scratch);
@@ -393,7 +605,10 @@ static UInt32 objects(AudioObjectID o, AudioObjectPropertyScope scope, AudioObje
             list[n++] = kMute;
             if (hasDsFlag()) list[n++] = kOutDataSource;
         }
-        if (scope != kAudioObjectPropertyScopeOutput) list[n++] = kInVolume;
+        if (scope != kAudioObjectPropertyScopeOutput) {
+            list[n++] = kInVolume;
+            if (hasDsFlag() && hasCanonDs()) list[n++] = kInDataSource;
+        }
     } else if (hasRcvDev() && o == kReceiverDev) {
         if (scope != kAudioObjectPropertyScopeInput) list[n++] = kRcvOutStream;
         if (scope != kAudioObjectPropertyScopeOutput) list[n++] = kRcvInStream;
@@ -481,14 +696,19 @@ static OSStatus propertyData(AudioObjectID o, const AudioObjectPropertyAddress *
         case 'ssc#':
             if (!isRcv && hasDsFlag() && a->mScope == kAudioObjectPropertyScopeOutput) {
                 if (inDataSize < 2 * sizeof(UInt32)) return kAudioHardwareBadPropertySizeError;
-                ((UInt32 *)outData)[0] = kDataSourceReceiver;
-                ((UInt32 *)outData)[1] = kDataSourceSpeaker;
+                ((UInt32 *)outData)[0] = dsRcvId();
+                ((UInt32 *)outData)[1] = dsSpkId();
                 *outDataSize = 2 * sizeof(UInt32); return 0;
+            }
+            if (!isRcv && hasDsFlag() && hasCanonDs() && a->mScope == kAudioObjectPropertyScopeInput) {
+                REPLY(UInt32, kDataSourceIntMic);
             }
             return kAudioHardwareUnknownPropertyError;
         case 'ssrc':
             if (!isRcv && hasDsFlag() && a->mScope == kAudioObjectPropertyScopeOutput)
                 REPLY(UInt32, atomic_load_explicit(&gOutSource, memory_order_acquire));
+            if (!isRcv && hasDsFlag() && hasCanonDs() && a->mScope == kAudioObjectPropertyScopeInput)
+                REPLY(UInt32, kDataSourceIntMic);
             return kAudioHardwareUnknownPropertyError;
         case 'lscn':
             if (!isRcv && hasDsFlag() && a->mScope == kAudioObjectPropertyScopeOutput) {
@@ -497,8 +717,18 @@ static OSStatus propertyData(AudioObjectID o, const AudioObjectPropertyAddress *
                 if (!tr->mInputData || tr->mInputDataSize < sizeof(UInt32) || !tr->mOutputData || tr->mOutputDataSize < sizeof(CFStringRef))
                     return kAudioHardwareBadPropertySizeError;
                 const UInt32 src = *(const UInt32 *)tr->mInputData;
-                if (src == kDataSourceReceiver) *(CFStringRef *)tr->mOutputData = CFSTR("Receiver");
-                else if (src == kDataSourceSpeaker) *(CFStringRef *)tr->mOutputData = CFSTR("Speaker");
+                if (src == dsRcvId()) *(CFStringRef *)tr->mOutputData = CFSTR("Receiver");
+                else if (src == dsSpkId()) *(CFStringRef *)tr->mOutputData = CFSTR("Speaker");
+                else return kAudioHardwareIllegalOperationError;
+                tr->mOutputDataSize = sizeof(CFStringRef);
+                *outDataSize = sizeof(AudioValueTranslation); return 0;
+            }
+            if (!isRcv && hasDsFlag() && hasCanonDs() && a->mScope == kAudioObjectPropertyScopeInput) {
+                if (inDataSize < sizeof(AudioValueTranslation) || !outData) return kAudioHardwareBadPropertySizeError;
+                AudioValueTranslation *tr = (AudioValueTranslation *)outData;
+                if (!tr->mInputData || tr->mInputDataSize < sizeof(UInt32) || !tr->mOutputData || tr->mOutputDataSize < sizeof(CFStringRef))
+                    return kAudioHardwareBadPropertySizeError;
+                if (*(const UInt32 *)tr->mInputData == kDataSourceIntMic) *(CFStringRef *)tr->mOutputData = CFSTR("Microphone");
                 else return kAudioHardwareIllegalOperationError;
                 tr->mOutputDataSize = sizeof(CFStringRef);
                 *outDataSize = sizeof(AudioValueTranslation); return 0;
@@ -542,11 +772,11 @@ static OSStatus propertyData(AudioObjectID o, const AudioObjectPropertyAddress *
         case kAudioObjectPropertyOwnedObjects:
         case kAudioDevicePropertyStreams:
         case kAudioObjectPropertyControlList: {
-            AudioObjectID list[6];
+            AudioObjectID list[8];
             UInt32 n = objects(o, a->mScope, list), out = 0;
             for (UInt32 i = 0; i < n; ++i) {
                 const Boolean isControl = list[i] == kVolume || list[i] == kMute || list[i] == kInVolume ||
-                                          list[i] == kOutDataSource || list[i] == kRcvVolume || list[i] == kRcvMute || list[i] == kRcvInVolume;
+                                          list[i] == kOutDataSource || list[i] == kInDataSource || list[i] == kRcvVolume || list[i] == kRcvMute || list[i] == kRcvInVolume;
                 if (s == kAudioDevicePropertyStreams && isControl) continue;
                 if (s == kAudioObjectPropertyControlList && !isControl) continue;
                 if ((out + 1) * sizeof(AudioObjectID) > inDataSize) break;
@@ -619,14 +849,32 @@ static OSStatus propertyData(AudioObjectID o, const AudioObjectPropertyAddress *
         case kAudioSelectorControlPropertyCurrentItem: REPLY(UInt32, atomic_load_explicit(&gOutSource, memory_order_acquire));
         case kAudioSelectorControlPropertyAvailableItems: {
             if (inDataSize < 2 * sizeof(UInt32)) return kAudioHardwareBadPropertySizeError;
-            ((UInt32 *)outData)[0] = kDataSourceReceiver;
-            ((UInt32 *)outData)[1] = kDataSourceSpeaker;
+            ((UInt32 *)outData)[0] = dsRcvId();
+            ((UInt32 *)outData)[1] = dsSpkId();
             *outDataSize = 2 * sizeof(UInt32); return 0;
         }
         case kAudioSelectorControlPropertyItemName: {
             const UInt32 item = (qs >= sizeof(UInt32) && q) ? *(const UInt32 *)q : 0u;
-            if (item == kDataSourceReceiver) REPLY_STR("Receiver");
-            if (item == kDataSourceSpeaker) REPLY_STR("Speaker");
+            if (item == dsRcvId()) REPLY_STR("Receiver");
+            if (item == dsSpkId()) REPLY_STR("Speaker");
+            return kAudioHardwareIllegalOperationError;
+        }
+        default: return kAudioHardwareUnknownPropertyError;
+        }
+    case kInDataSource:
+        if (!hasDsFlag() || !hasCanonDs()) return kAudioHardwareBadObjectError;
+        switch (s) {
+        case kAudioObjectPropertyBaseClass: REPLY(AudioClassID, kAudioSelectorControlClassID);
+        case kAudioObjectPropertyClass: REPLY(AudioClassID, kAudioDataSourceControlClassID);
+        case kAudioObjectPropertyOwner: REPLY(AudioObjectID, kDevice);
+        case kAudioObjectPropertyOwnedObjects: *outDataSize = 0; return 0;
+        case kAudioControlPropertyScope: REPLY(AudioObjectPropertyScope, kAudioObjectPropertyScopeInput);
+        case kAudioControlPropertyElement: REPLY(AudioObjectPropertyElement, kAudioObjectPropertyElementMain);
+        case kAudioSelectorControlPropertyCurrentItem: REPLY(UInt32, kDataSourceIntMic);
+        case kAudioSelectorControlPropertyAvailableItems: REPLY(UInt32, kDataSourceIntMic);
+        case kAudioSelectorControlPropertyItemName: {
+            const UInt32 item = (qs >= sizeof(UInt32) && q) ? *(const UInt32 *)q : 0u;
+            if (item == kDataSourceIntMic) REPLY_STR("Microphone");
             return kAudioHardwareIllegalOperationError;
         }
         default: return kAudioHardwareUnknownPropertyError;
@@ -839,6 +1087,7 @@ static OSStatus StartIO(AudioServerPlugInDriverRef d, AudioObjectID o, UInt32 cl
     }
     if (!r) gIoUsers++;
     pthread_mutex_unlock(&gLock);
+    if (!r && gControl) __atomic_fetch_add((volatile uint32_t *)((uint8_t *)gControl + SHENG_AUDIO_HAL_DUMP_REQ_OFFSET), 1u, __ATOMIC_RELEASE);
     return r;
 }
 static OSStatus StopIO(AudioServerPlugInDriverRef d, AudioObjectID o, UInt32 client) {
