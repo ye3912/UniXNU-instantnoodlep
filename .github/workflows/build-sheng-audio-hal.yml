@@ -30,6 +30,7 @@ jobs:
           cat out/trust.json
       - name: Publish built HAL bundle or build.log to hal-r406-out branch
         if: always()
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

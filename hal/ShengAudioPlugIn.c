@@ -113,9 +113,9 @@ static int connectService(void) {
         IOServiceClose(gConnect); gConnect = 0; return -1;
     }
     ShengAudioControl *c = control;
-    if (c->magic != SHENG_AUDIO_MAGIC || c->version != SHENG_AUDIO_VERSION) {IOServiceClose(gConnect); gConnect = 0; return -1;}
+    if (c->magic != SHENG_AUDIO_MAGIC || (c->version != 1u && c->version != SHENG_AUDIO_VERSION)) {IOServiceClose(gConnect); gConnect = 0; return -1;}
     gOut = out; gIn = in; gControl = c;
-    atomic_store_explicit(&gHalFlags, __atomic_load_n(&c->reserved0, __ATOMIC_ACQUIRE), memory_order_release);
+    atomic_store_explicit(&gHalFlags, __atomic_load_n((volatile uint32_t *)((uint8_t *)c + SHENG_AUDIO_HAL_FLAGS_OFFSET), __ATOMIC_ACQUIRE), memory_order_release);
     __atomic_store_n(&c->effects_mode, 0, __ATOMIC_RELEASE);
     syncMutedState();
     gHostTicksPerFrame = (Float64)c->ticks_per_frame_q32 / 4294967296.0;
