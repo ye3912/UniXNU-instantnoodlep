@@ -19,3 +19,8 @@ name = "QcomBaseband"
 kind = "driver"
 git = "https://github.com/UniXNU/QcomBaseband.git"
 commit = "22109ca67af785d751fa671517085ed6903aa885"
+
+# Zero-Vulkan Adreno 650 NativeMetal GPU stack (r467+/r502+, built separately via GitHub Actions).
+# Repo: https://github.com/ye3912/NativeMetal-a650-ios16 (branch: a650-ios16, commit: 752d4ca30b9f5ffeab2c66a540d7b3147e2e43bf)
+# Supersedes legacy patches/adreno-metal/ (Turnip/AdrenoMetal r238-r289).
+# Pinned Mesa for NativeMetal: 85fda3b36405bcaea8bffc64aa4f2651dc90770d (patch: patches/mesa/mesa-85fda-ir3-opt.patch).

@@ -4,7 +4,7 @@ OnePlus 8 Pro (`IN2020` / `instantnoodlep`, Qualcomm SM8250 / `kona`) device rep
 
 Runs **iOS 16.7.16 (`20H392`, `D22AP`, `arm64`, 4 KiB pages)** directly from UEFI (`boot_a`, 96 MiB) with persistent Direct-UFS `/private/var`.
 
-> **Chinese summary / 中文简介**：一加 8 Pro（`IN2020` / `instantnoodlep`，骁龙 865 `SM8250`）的 UniXNU 标准格式 2 设备仓库，当前硬件基线为 **`r400-sm8250-final`**（已完成 8 核 SMP、120 Hz 显示、Adreno 650 Metal/Turnip、Wi-Fi、蓝牙、立体声外放、真实麦克风录音及**免脚本全自动 VoLTE 双向通话**）。不包含任何 Apple 闭源二进制或厂商固件，请在本地自行提取并在 `proprietary-files.txt` 校验哈希。
+> **Chinese summary / 中文简介**：一加 8 Pro（`IN2020` / `instantnoodlep`，骁龙 865 `SM8250`）的 UniXNU 标准格式 2 设备仓库，当前硬件基线为 **`r400-sm8250-final`**（已完成 8 核 SMP、120 Hz 显示、Adreno 650 **NativeMetal** 零 Vulkan 直出、Wi-Fi、蓝牙、立体声外放、真实麦克风录音及**免脚本全自动 VoLTE 双向通话**；`r406`–`r409` HAL 与 `r502` 基线已同步，旧版 Turnip/AdrenoMetal 补丁仅作历史归档）。不包含任何 Apple 闭源二进制或厂商固件，请在本地自行提取并在 `proprietary-files.txt` 校验哈希。
 
 ## Current Hardware Status (`r400-sm8250-final`)
 
@@ -13,7 +13,7 @@ Runs **iOS 16.7.16 (`20H392`, `D22AP`, `arm64`, 4 KiB pages)** directly from UEF
 | Boot & Storage | Working | UEFI -> DarwinBoot -> XNU 8796 (`4 KiB`), Direct-UFS `/private/var` persistent |
 | CPU / SMP / Thermal | Working | 8-core Cortex-A77/A55, TSENS + CPUFreq governor |
 | Display & Touch | Working | 120 Hz DPU + TE IRQ, sRGB gamut, touch + hardware buttons + dual `IST8801` Alert Slider |
-| GPU | Working | Adreno 650v2 (`0x06050002`), Metal/Turnip (Mesa 27) + persistent shared shader cache |
+| GPU | Working | Adreno 650v2 (`0x06050002`), zero-Vulkan **`NativeMetal`** ([`ye3912/NativeMetal-a650-ios16`](https://github.com/ye3912/NativeMetal-a650-ios16)) + `gmem_a650` + pinned Mesa `85fda3b36405` `ir3` Wave 1+2+3 (`patches/mesa/mesa-85fda-ir3-opt.patch`, upstreamed in [`UniXNU/NativeMetal#154`](https://github.com/UniXNU/NativeMetal/pull/154)) + async no-`fsync` & in-memory LRU shader/PSO caches |
 | Wi-Fi & Bluetooth | Working | `QCA6390` Wi-Fi (`en0=1`) and Bluetooth HCI |
 | Audio & Microphone | Working | Dual `TFA9874` (`0x34`/`0x35`) stereo speakers + `WCD9380` / Bolero `DMIC2/3` live mic (`state=0xc`) |
 | Baseband & VoLTE | Working (WIP UI) | External `SDX55M` PCIe MHI, LTE data (`pdp_ip0`) + IMS (`pdp_ip1`), autonomous `QMI_IMSRTP (0x28)` + SM8250 hardware AMR-WB/AMR-NB RTP + RFC 4733 DTMF. Tested live on China Telecom `460/11` (MT AMR-WB `tx=763/rx=133(194fr)` + MO AMR-NB `tx=269/rx=169fr`, `err=0/0 drop=0`). |
@@ -32,12 +32,13 @@ Runs **iOS 16.7.16 (`20H392`, `D22AP`, `arm64`, 4 KiB pages)** directly from UEF
 | `patches/xnu-8796-20H392/` | XNU 8796 (`20H392`) kernel patch series |
 | `patches/unixnu/` | Clean patch over pinned `UniXNU/UniXNU` (`066c8d8315f8`) |
 | `patches/xnu-prelink/` | Native page-size metadata alignment patch (`3128d17`) |
-| `patches/adreno-metal/`, `patches/mesa/` | Adreno 650 / Turnip (Mesa 27) iOS 16 patches |
+| `patches/mesa/` | Mesa `85fda3b36405` `ir3` Wave 1+2+3 patch (`mesa-85fda-ir3-opt.patch`) for `NativeMetal`, Mesa 27 backport (`08-ir3-a650-r502.patch`), and legacy `r285`–`r310` Turnip patches (`01`–`07`) |
+| `patches/adreno-metal/` | Legacy `r238`–`r289` AdrenoMetal/Turnip iOS 16 patches (superseded by [`ye3912/NativeMetal-a650-ios16`](https://github.com/ye3912/NativeMetal-a650-ios16) in `r467+`/`r502+`) |
 | `drivers/Sm8250Ufs/` | Open-source SM8250 UFS driver sources (no `.bin` blobs) |
 | `drivers/QcomBasebandVolte/` | Freestanding SM8250 VoLTE RTP/RTCP/AMR/DTMF header + ASan/UBSan host unit tests |
 | `hal/` | CoreAudio `ShengAudioPlugIn` + `ShengAudioAbi.h` / `ShengAudioService.cpp` |
 | `package/` | Board services (`kits/instantnoodlep` in build tree) |
-| `tools/entry-probe/` | Complete reproducible `r400` kernel/image build chain (`in2020_final_r400.py` + all helper modules and `IN2020*.cpp/.h/.inc` native sources) |
+| `tools/entry-probe/` | Reproducible `r400` & `r502` kernel/image build chain (`in2020_final_r400.py`, `in2020_final_r502.py`, `build_r502_addon.py`, ALS/SLPI/QRTR & `IN2020*.cpp/.h/.inc` native sources) |
 | `scripts/` | `bootstrap-deps.sh`, `test-volte-rtp.sh`, `package.sh`, `data-seed/`, and board build helpers |
 | `proprietary-files.txt` | SHA-256 manifest of all required local proprietary inputs |
 
@@ -46,6 +47,8 @@ Runs **iOS 16.7.16 (`20H392`, `D22AP`, `arm64`, 4 KiB pages)** directly from UEF
 - SoC common: [`ye3912/UniXNU-sm8250-common`](https://github.com/ye3912/UniXNU-sm8250-common)
 - UEFI platform overlay: [`ye3912/uefi-instantnoodlep`](https://github.com/ye3912/uefi-instantnoodlep)
 - Upstream `UniXNU`: [`UniXNU/UniXNU`](https://github.com/UniXNU/UniXNU) (`066c8d8315f8`)
+- GPU (`NativeMetal`, zero-Vulkan A650): [`ye3912/NativeMetal-a650-ios16`](https://github.com/ye3912/NativeMetal-a650-ios16) (`a650-ios16`)
+- Upstream `NativeMetal` PR (generic `ir3` + async disk cache): [`UniXNU/NativeMetal#154`](https://github.com/UniXNU/NativeMetal/pull/154)
 - Upstream `QcomBaseband`: [`UniXNU/QcomBaseband`](https://github.com/UniXNU/QcomBaseband) (`22109ca67af7`)
 
 ## Build & Boot Guide / 编译与启动
